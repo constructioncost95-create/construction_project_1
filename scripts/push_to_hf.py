@@ -10,7 +10,7 @@ from huggingface_hub import HfApi
 ROOT_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT_DIR / ".env")
 
-DEFAULT_REPO_ID = "Const1231/const_cost123"
+DEFAULT_REPO_ID = "Akhya/construction_cost"
 
 
 def main():

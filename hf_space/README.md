@@ -11,7 +11,7 @@ pinned: false
 
 # Construction Material Stock Optimization with Explainable AI
 
-FastAPI + Gradio inference, **SHAP & LIME Explainable AI (XAI)**, dataset analytics, and live model benchmarking backend for **StockOptim** (`Const1231/const_cost123`).
+FastAPI + Gradio inference, **SHAP & LIME Explainable AI (XAI)**, dataset analytics, and live model benchmarking backend for **StockOptim** (`Akhya/construction_cost`).
 
 ## API Endpoints
 

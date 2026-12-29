@@ -8,25 +8,25 @@ Split-architecture construction inventory forecasting & procurement decision-sup
 
 ## Architecture Overview
 
-1. **Hugging Face Space (`Const1231/const_cost123`)** — hosts [`hf_space/app.py`](hf_space/app.py), `best_material_stock_model.pkl`, `background_200.csv`, `processed_dataset.csv`, and `training_metrics.csv`. Exposes CORS-enabled JSON endpoints (`/health`, `/predict`, `/analytics`, `/train`) alongside a Gradio interface at `https://const1231-const-cost123.hf.space`.
+1. **Hugging Face Space (`Akhya/construction_cost`)** — hosts [`hf_space/app.py`](hf_space/app.py), `best_material_stock_model.pkl`, `background_200.csv`, `processed_dataset.csv`, and `training_metrics.csv`. Exposes CORS-enabled JSON endpoints (`/health`, `/predict`, `/analytics`, `/train`) alongside a Gradio interface at `https://akhya-construction-cost.hf.space`.
 2. **Browser `fetch()` + Django History** — on the Prediction, Analytics & XAI, and Training pages, the browser calls the Hugging Face Space API directly (bypassing PythonAnywhere's free-tier outbound allowlist and keeping heavy ML packages off PythonAnywhere), renders demand forecasts, safety stock buffers, and base64 **SHAP / LIME** charts, and POSTs the summary to Django (`/save_prediction/`) to store history and generate downloadable PDF reports (`/report/<id>/`).
 3. **GitHub CI/CD ([`.github/workflows/ci_cd.yml`](.github/workflows/ci_cd.yml))** — runs Django system checks and tests on push/PR to `main` and optionally reloads PythonAnywhere via `PA_USERNAME` / `PA_API_TOKEN` secrets.
 
 ---
 
-## Step 1: Push the Inference & XAI Space to Hugging Face (`Const1231/const_cost123`)
+## Step 1: Push the Inference & XAI Space to Hugging Face (`Akhya/construction_cost`)
 
 From your local machine (with `huggingface_hub` and `python-dotenv` installed):
 
 ```bash
 pip install huggingface_hub python-dotenv
-python scripts/push_to_hf.py --repo-id Const1231/const_cost123 --token hf_YOUR_WRITE_TOKEN
+python scripts/push_to_hf.py --repo-id Akhya/construction_cost --token hf_YOUR_WRITE_TOKEN
 ```
 
 This uploads [`hf_space/README.md`](hf_space/README.md) (`sdk: gradio`, `app_file: app.py`), [`hf_space/requirements.txt`](hf_space/requirements.txt), [`hf_space/app.py`](hf_space/app.py), [`hf_space/background_200.csv`](hf_space/background_200.csv), `media/best_material_stock_model.pkl`, `media/processed_dataset.csv`, and `media/training_metrics.csv`.
 
 Wait ~2–3 minutes for the Space to build, then verify:
-`https://const1231-const-cost123.hf.space/health`
+`https://akhya-construction-cost.hf.space/health`
 
 ---
 
@@ -67,7 +67,7 @@ git push -u origin main
    DJANGO_DEBUG=False
    DJANGO_ALLOWED_HOSTS=construction1234.pythonanywhere.com
    DJANGO_CSRF_TRUSTED_ORIGINS=https://construction1234.pythonanywhere.com
-   HF_API_URL=https://const1231-const-cost123.hf.space
+   HF_API_URL=https://akhya-construction-cost.hf.space
    EOF
    ```
 
@@ -103,7 +103,7 @@ git push -u origin main
 
 6. **Configure UptimeRobot Monitoring**:
    - Monitor 1 (PythonAnywhere): `https://construction1234.pythonanywhere.com/health/` (every **5 minutes**).
-   - Monitor 2 (Hugging Face Space): `https://const1231-const-cost123.hf.space/health` (every **5 minutes**, so the HF Space never goes to sleep).
+   - Monitor 2 (Hugging Face Space): `https://akhya-construction-cost.hf.space/health` (every **5 minutes**, so the HF Space never goes to sleep).
 
 ---
 

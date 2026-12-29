@@ -42,7 +42,7 @@ CSRF_TRUSTED_ORIGINS = _csv_env(
 # Hugging Face Gradio + FastAPI Space URL
 HF_API_URL = os.environ.get(
     'HF_API_URL',
-    'https://const1231-const-cost123.hf.space',
+    'https://akhya-construction-cost.hf.space',
 ).rstrip('/')
 
 INSTALLED_APPS = [
