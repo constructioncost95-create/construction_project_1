@@ -1,0 +1,25 @@
+# Python / Django
+__pycache__/
+*.py[cod]
+*$py.class
+*.sqlite3
+db.sqlite3
+staticfiles/
+.env
+.venv/
+venv/
+env/
+
+# Sensitive local notes / credentials
+New Text Document.txt
+
+# Heavy ML model binaries (hosted on Hugging Face Space, not GitHub/PythonAnywhere)
+media/*.pkl
+media/advanced_construction_stock_dataset.csv
+media/processed_dataset.csv
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

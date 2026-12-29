@@ -1,0 +1,711 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Model Training Performance and Benchmarks - Material Stock Optimization AI.">
+    <title>ML Model Benchmarks | StockOptim</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #ff6b00;
+            --primary-light: #ff9d5c;
+            --primary-dark: #cc5200;
+            --bg-dark: #0a0f1d;
+            --bg-card: rgba(18, 24, 43, 0.8);
+            --border-color: rgba(255, 107, 0, 0.15);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --success: #10b981;
+            --shadow-glow: rgba(255, 107, 0, 0.25);
+            --accent-cyan: #00f2fe;
+            --danger: #ef4444;
+        }
+
+        *, *::before, *::after {
+            margin: 0; padding: 0; box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-dark);
+            background-image: 
+                linear-gradient(var(--border-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border-color) 1px, transparent 1px);
+            background-size: 45px 45px;
+            background-position: center;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* NAVBAR */
+        .navbar {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 999;
+            background: rgba(10, 15, 29, 0.95);
+            backdrop-filter: blur(16px);
+            border-bottom: 1.5px solid rgba(255, 107, 0, 0.2);
+            padding: 1.1rem 0;
+            transition: all 0.4s ease;
+        }
+
+        .nav-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            text-decoration: none;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .nav-logo i {
+            color: var(--primary);
+            filter: drop-shadow(0 0 8px var(--primary));
+        }
+
+        .nav-logo span {
+            color: var(--primary);
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 0.6rem;
+            align-items: center;
+        }
+
+        .nav-btn {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            text-decoration: none;
+            color: var(--text-muted);
+            font-weight: 500;
+            font-size: 0.95rem;
+            padding: 0.6rem 1.3rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+
+        .nav-btn:hover, .nav-btn.active {
+            color: var(--primary-light);
+            border-color: rgba(255, 107, 0, 0.3);
+            background: rgba(255, 107, 0, 0.05);
+        }
+
+        .nav-btn.logout {
+            background: rgba(239, 68, 68, 0.1);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        .nav-btn.logout:hover {
+            background: rgba(239, 68, 68, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .menu-toggle {
+            display: none;
+            font-size: 1.8rem;
+            color: var(--primary);
+            cursor: pointer;
+        }
+
+        /* CONTAINER */
+        .container {
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 8rem 2rem 4rem;
+            flex: 1;
+            z-index: 1;
+        }
+
+        /* HEADER */
+        .page-header {
+            text-align: center;
+            margin-bottom: 3.5rem;
+        }
+
+        .header-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(255, 107, 0, 0.08);
+            border: 1px solid rgba(255, 107, 0, 0.3);
+            color: var(--primary-light);
+            font-weight: 700;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            padding: 0.4rem 1.2rem;
+            border-radius: 50px;
+            margin-bottom: 1.2rem;
+        }
+
+        .page-header h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(2rem, 4vw, 3rem);
+            font-weight: 700;
+            margin-bottom: 0.6rem;
+        }
+
+        .page-header h1 span {
+            color: var(--primary-light);
+        }
+
+        .page-header p {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+        }
+
+        /* HERO BENCHMARK CALLOUT */
+        .best-model-banner {
+            background: linear-gradient(135deg, rgba(255, 107, 0, 0.15), rgba(0, 242, 254, 0.05));
+            border: 1.5px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 3rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1.8rem;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+        }
+
+        .banner-left {
+            display: flex;
+            align-items: center;
+            gap: 1.2rem;
+        }
+
+        .banner-icon {
+            width: 60px;
+            height: 60px;
+            background: var(--primary);
+            color: #fff;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            box-shadow: 0 0 15px var(--shadow-glow);
+        }
+
+        .banner-text h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 0.2rem;
+        }
+
+        .banner-text p {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .banner-right {
+            text-align: right;
+        }
+
+        .banner-score {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--accent-cyan);
+            line-height: 1;
+        }
+
+        .banner-score-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-top: 0.3rem;
+        }
+
+        /* TABLES SECTION */
+        .section-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.6rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            border-left: 4px solid var(--primary);
+            padding-left: 0.8rem;
+        }
+
+        .section-title span {
+            color: var(--text-muted);
+            font-weight: 400;
+            font-size: 0.95rem;
+        }
+
+        .table-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+            margin-bottom: 3.5rem;
+            overflow-x: auto;
+            backdrop-filter: blur(12px);
+        }
+
+        /* PANDAS TABLE STYLING OVERRIDES */
+        .table-card table {
+            width: 100%;
+            border-collapse: collapse;
+            color: var(--text-main);
+            text-align: center;
+        }
+
+        .table-card table th {
+            padding: 1rem;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--primary-light);
+            border-bottom: 2px solid var(--border-color);
+            background: rgba(255, 107, 0, 0.05);
+        }
+
+        .table-card table td {
+            padding: 1rem;
+            font-size: 0.9rem;
+            border-bottom: 1px solid rgba(255, 107, 0, 0.08);
+        }
+
+        .table-card table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .table-card table tr:hover td {
+            background: rgba(255, 107, 0, 0.02);
+            color: #fff;
+        }
+
+        .proposed-card {
+            border: 1px solid rgba(0, 242, 254, 0.2);
+            position: relative;
+        }
+
+        .proposed-card::after {
+            content: 'PROPOSED ENGINE';
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: rgba(0, 242, 254, 0.1);
+            border: 1px solid rgba(0, 242, 254, 0.3);
+            color: var(--accent-cyan);
+            font-size: 0.72rem;
+            font-weight: 800;
+            padding: 0.3rem 0.8rem;
+            border-radius: 5px;
+            letter-spacing: 0.05em;
+        }
+
+        /* TABBED GRAPH VIEW */
+        .tabs-header {
+            display: flex;
+            gap: 0.6rem;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 2.2rem;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 1rem 1.8rem;
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .tab-btn:hover {
+            color: var(--primary-light);
+        }
+
+        .tab-btn.active {
+            color: var(--primary);
+        }
+
+        .tab-btn.active::after {
+            content: '';
+            position: absolute;
+            bottom: -1.5px;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: var(--primary);
+            border-radius: 5px 5px 0 0;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease both;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .graph-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+            gap: 2rem;
+        }
+
+        .graph-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.8rem;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+            backdrop-filter: blur(8px);
+            transition: all 0.35s ease;
+        }
+
+        .graph-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255, 107, 0, 0.4);
+            box-shadow: 0 12px 30px var(--shadow-glow);
+        }
+
+        .graph-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .graph-title i {
+            color: var(--primary-light);
+        }
+
+        .graph-card img {
+            width: 100%;
+            height: auto;
+            border-radius: 10px;
+            display: block;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* FOOTER */
+        footer {
+            background: #060914;
+            border-top: 1.5px solid rgba(255, 107, 0, 0.2);
+            color: var(--text-muted);
+            padding: 2.5rem 2rem;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+            margin-top: 4rem;
+        }
+
+        .footer-logo {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 0.5rem;
+        }
+
+        .footer-logo span {
+            color: var(--primary);
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 768px) {
+            .menu-toggle { display: block; }
+            .nav-menu {
+                display: none;
+                position: absolute;
+                top: 100%; left: 0; width: 100%;
+                background: rgba(10, 15, 29, 0.98);
+                flex-direction: column; padding: 1.5rem; gap: 0.8rem;
+                border-bottom: 2.5px solid var(--primary);
+                box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            }
+            .nav-menu.open { display: flex; }
+            .container { padding: 6rem 1rem 3rem; }
+            .best-model-banner { flex-direction: column; text-align: center; }
+            .banner-left { flex-direction: column; }
+            .banner-right { text-align: center; }
+            .graph-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ===== NAVBAR ===== -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="{% url 'userHome' %}" class="nav-logo">
+                <i class="fas fa-cubes"></i> Stock<span>Optim</span>
+            </a>
+            <div class="menu-toggle" id="mobileMenu"><i class="fas fa-bars"></i></div>
+            <div class="nav-menu" id="navMenu">
+                <a href="{% url 'userHome' %}" class="nav-btn"><i class="fas fa-home"></i> Home</a>
+                <a href="{% url 'analytics' %}" class="nav-btn"><i class="fas fa-chart-pie"></i> Analytics &amp; XAI</a>
+                <a href="{% url 'training' %}" class="nav-btn active"><i class="fas fa-chart-line"></i> Training Results</a>
+                <a href="{% url 'prediction' %}" class="nav-btn"><i class="fas fa-cubes-stacked"></i> Run Optimization</a>
+                <a href="{% url 'prediction_history' %}" class="nav-btn"><i class="fas fa-clock-rotate-left"></i> History</a>
+                <a href="{% url 'log' %}" class="nav-btn logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ===== MAIN CONTAINER ===== -->
+    <div class="container">
+
+        <!-- Header -->
+        <div class="page-header">
+            <div class="header-label"><i class="fas fa-brain"></i> Model Training Diagnostics</div>
+            <h1>Performance <span>Benchmarks & Metrics</span></h1>
+            <p>Evaluation results of machine learning models trained on construction materials inventories</p>
+        </div>
+
+        <!-- Best Model Banner -->
+        <div class="best-model-banner">
+            <div class="banner-left">
+                <div class="banner-icon"><i class="fas fa-award"></i></div>
+                <div class="banner-text">
+                    <h3>LightGBM Model Identified as Best Algorithm</h3>
+                    <p>LightGBM outperforms all other models in predictive capacity with minimal residual error.</p>
+                </div>
+            </div>
+            <div class="banner-right">
+                <div class="banner-score">0.999397</div>
+                <div class="banner-score-label">R² Score (99.94% Fit)</div>
+            </div>
+        </div>
+
+        <!-- Live Hugging Face MLOps Re-Benchmarking -->
+        <div class="best-model-banner" style="margin-bottom:2.2rem;">
+            <div class="banner-left">
+                <div class="banner-icon" style="background:linear-gradient(135deg,#00f2fe,#0ea5e9);color:#0a0f1d;"><i class="fas fa-cloud-bolt"></i></div>
+                <div class="banner-text">
+                    <h3>Live MLOps Benchmark Runner (Hugging Face Space)</h3>
+                    <p>Trigger live cross-model training &amp; evaluation on <code>{{ hf_api_url }}/train</code> without loading ML packages on PythonAnywhere.</p>
+                </div>
+            </div>
+            <div class="banner-right" style="display:flex;gap:0.8rem;align-items:center;flex-wrap:wrap;">
+                <select id="trainSampleSize" style="padding:0.65rem 0.9rem;border-radius:8px;background:#0a0f1d;color:#f3f4f6;border:1px solid rgba(255,107,0,0.35);font-family:'Outfit',sans-serif;">
+                    <option value="2000">2,000 rows (Fast)</option>
+                    <option value="5000" selected>5,000 rows (Balanced)</option>
+                    <option value="10000">10,000 rows (Full)</option>
+                </select>
+                <button id="runTrainBtn" onclick="runLiveBenchmark()" style="padding:0.7rem 1.3rem;border:none;border-radius:8px;background:linear-gradient(135deg,#ff6b00,#cc5200);color:#fff;font-weight:700;cursor:pointer;font-family:'Outfit',sans-serif;">
+                    <i class="fas fa-play"></i> Run Live Benchmark
+                </button>
+            </div>
+        </div>
+        <div id="liveTrainResult" class="table-card" style="display:none;margin-bottom:2.5rem;"></div>
+
+        <!-- Existing System -->
+        <h2 class="section-title"><i class="fas fa-hourglass-start"></i> Existing System <span>— Baseline Model</span></h2>
+        {% if results_existing %}
+        <div class="table-card">
+            {{ results_existing|safe }}
+        </div>
+        {% endif %}
+
+        <!-- Proposed System -->
+        <h2 class="section-title"><i class="fas fa-rocket"></i> Proposed System <span>— High-Fidelity Algorithms</span></h2>
+        {% if results_proposed %}
+        <div class="table-card proposed-card">
+            {{ results_proposed|safe }}
+        </div>
+        {% endif %}
+
+        <!-- Diagnostic Visuals -->
+        <h2 class="section-title"><i class="fas fa-chart-line"></i> Performance Diagnostics <span>— Analytical Plots</span></h2>
+
+        <!-- Tabs Header -->
+        <div class="tabs-header">
+            <button class="tab-btn active" onclick="switchTab(event, 'tab-overall')"><i class="fas fa-circle-nodes"></i> Model Comparisons</button>
+            <button class="tab-btn" onclick="switchTab(event, 'tab-errors')"><i class="fas fa-chart-area"></i> Error Analysis</button>
+            <button class="tab-btn" onclick="switchTab(event, 'tab-features')"><i class="fas fa-diagram-project"></i> Feature Insights</button>
+        </div>
+
+        <!-- Tab 1: Overall Comparisons -->
+        <div id="tab-overall" class="tab-content active">
+            <div class="graph-grid">
+                {% if comparison_bar %}
+                <div class="graph-card">
+                    <div class="graph-title"><i class="fas fa-chart-column"></i> R² Metric Comparison</div>
+                    <img src="{{ comparison_bar }}" alt="R2 score comparison bar chart">
+                </div>
+                {% endif %}
+
+                {% if comparison_graph %}
+                <div class="graph-card">
+                    <div class="graph-title"><i class="fas fa-bullseye"></i> Accuracy Comparison Plot</div>
+                    <img src="{{ comparison_graph }}" alt="Accuracy comparison line chart">
+                </div>
+                {% endif %}
+
+                {% if predicted_graph %}
+                <div class="graph-card">
+                    <div class="graph-title"><i class="fas fa-chart-line"></i> Actual vs Predicted Trend</div>
+                    <img src="{{ predicted_graph }}" alt="Actual vs predicted scatter plot">
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Tab 2: Errors -->
+        <div id="tab-errors" class="tab-content">
+            <div class="graph-grid">
+                {% if mae_graph %}
+                <div class="graph-card">
+                    <div class="graph-title"><i class="fas fa-scale-unbalanced"></i> Mean Absolute Error (MAE)</div>
+                    <img src="{{ mae_graph }}" alt="MAE comparison bar chart">
+                </div>
+                {% endif %}
+
+                {% if rmse_graph %}
+                <div class="graph-card">
+                    <div class="graph-title"><i class="fas fa-magnifying-glass-chart"></i> Root Mean Squared Error (RMSE)</div>
+                    <img src="{{ rmse_graph }}" alt="RMSE comparison bar chart">
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Tab 3: Features & Heatmap -->
+        <div id="tab-features" class="tab-content">
+            <div class="graph-grid">
+                {% if feature_graph %}
+                <div class="graph-card">
+                    <div class="graph-title"><i class="fas fa-ranking-star"></i> Feature Importance Mapping</div>
+                    <img src="{{ feature_graph }}" alt="Decision tree feature importance rank chart">
+                </div>
+                {% endif %}
+
+                {% if heatmap_graph %}
+                <div class="graph-card">
+                    <div class="graph-title"><i class="fas fa-fire"></i> Variable Correlation Heatmap</div>
+                    <img src="{{ heatmap_graph }}" alt="Parameter correlation matrix heatmap">
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ===== FOOTER ===== -->
+    <footer>
+        <div class="footer-logo">Stock<span>Optim</span></div>
+        <p>&copy; 2026 StockOptim AI Diagnostics Suite. All rights reserved.</p>
+    </footer>
+
+    <script>
+        document.getElementById('mobileMenu').addEventListener('click', function () {
+            const m = document.getElementById('navMenu');
+            m.classList.toggle('open');
+            this.innerHTML = m.classList.contains('open') ? '<i class="fas fa-times"></i>' : '<i class="fas fa-bars"></i>';
+        });
+
+        function switchTab(evt, tabId) {
+            // Hide all tab contents
+            const contents = document.querySelectorAll('.tab-content');
+            contents.forEach(content => content.classList.remove('active'));
+
+            // Deactivate all tab buttons
+            const buttons = document.querySelectorAll('.tab-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+
+            // Show active tab and button
+            document.getElementById(tabId).classList.add('active');
+            evt.currentTarget.classList.add('active');
+        }
+
+        const HF_API_URL = "{{ hf_api_url|escapejs }}";
+        async function runLiveBenchmark() {
+            const btn = document.getElementById('runTrainBtn');
+            const out = document.getElementById('liveTrainResult');
+            const sampleSize = Number(document.getElementById('trainSampleSize').value);
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Benchmarking on HF...';
+            out.style.display = 'block';
+            out.innerHTML = '<p style="color:#9ca3af;">Running live multi-model training on Hugging Face Space...</p>';
+
+            try {
+                const res = await fetch(`${HF_API_URL}/train`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sample_size: sampleSize, test_size: 0.2 }),
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || 'Training request failed');
+
+                const rowsHtml = data.results.map(r => `
+                    <tr>
+                        <td><strong>${r.Model}</strong></td>
+                        <td>${r.System}</td>
+                        <td>${r.R2_Score}</td>
+                        <td>${r.MAE}</td>
+                        <td>${r.RMSE}</td>
+                        <td>${r.Train_Time_Sec}s</td>
+                    </tr>
+                `).join('');
+
+                out.innerHTML = `
+                    <h3 style="margin-bottom:1rem;color:#00f2fe;">Live Benchmark Complete — Best Model: ${data.best_model} (R² = ${data.best_r2})</h3>
+                    <table class="table">
+                        <thead><tr><th>Model</th><th>System</th><th>R² Score</th><th>MAE</th><th>RMSE</th><th>Train Time</th></tr></thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                    <div style="margin-top:1.5rem;">
+                        <img src="${data.chart}" alt="Live HF benchmark chart" style="width:100%;border-radius:10px;">
+                    </div>
+                `;
+            } catch (err) {
+                out.innerHTML = `<p style="color:#f87171;">Live benchmark error: ${err.message}</p>`;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-play"></i> Run Live Benchmark';
+            }
+        }
+    </script>
+</body>
+
+</html>

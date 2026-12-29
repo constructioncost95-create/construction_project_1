@@ -1,0 +1,154 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Forecast History & PDF Optimization Reports - StockOptim MLOps.">
+    <title>Forecast History &amp; Reports | StockOptim</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #ff6b00; --primary-light: #ff9d5c; --bg-dark: #0a0f1d;
+            --bg-card: rgba(18, 24, 43, 0.85); --border-color: rgba(255, 107, 0, 0.18);
+            --text-main: #f3f4f6; --text-muted: #9ca3af; --accent-cyan: #00f2fe; --success: #10b981;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Outfit', sans-serif; background-color: var(--bg-dark);
+            background-image: linear-gradient(var(--border-color) 1px, transparent 1px),
+                              linear-gradient(90deg, var(--border-color) 1px, transparent 1px);
+            background-size: 45px 45px; color: var(--text-main); min-height: 100vh;
+            display: flex; flex-direction: column;
+        }
+        .navbar {
+            position: fixed; top: 0; width: 100%; z-index: 999;
+            background: rgba(10, 15, 29, 0.95); backdrop-filter: blur(16px);
+            border-bottom: 1.5px solid rgba(255, 107, 0, 0.2); padding: 1rem 0;
+        }
+        .nav-container {
+            max-width: 1400px; margin: 0 auto; padding: 0 2rem;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .nav-logo {
+            display: flex; align-items: center; gap: 0.6rem; text-decoration: none;
+            font-family: 'Space Grotesk', sans-serif; font-size: 1.5rem; font-weight: 700; color: var(--text-main);
+        }
+        .nav-logo i, .nav-logo span { color: var(--primary); }
+        .nav-menu { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+        .nav-btn {
+            display: flex; align-items: center; gap: 0.45rem; text-decoration: none;
+            color: var(--text-muted); font-weight: 500; font-size: 0.9rem;
+            padding: 0.55rem 1rem; border-radius: 8px; border: 1px solid transparent;
+        }
+        .nav-btn:hover, .nav-btn.active {
+            color: var(--primary-light); border-color: rgba(255, 107, 0, 0.3); background: rgba(255, 107, 0, 0.06);
+        }
+        .nav-btn.logout { background: rgba(239, 68, 68, 0.1); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.2); }
+        .container { max-width: 1400px; width: 100%; margin: 0 auto; padding: 7.5rem 2rem 4rem; flex: 1; }
+        .page-header { margin-bottom: 2rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+        .page-header h1 { font-family: 'Space Grotesk', sans-serif; font-size: 2.1rem; }
+        .page-header h1 span { color: var(--primary-light); }
+        .table-card {
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 16px; padding: 1.5rem; overflow-x: auto;
+        }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th {
+            padding: 0.9rem; font-size: 0.8rem; text-transform: uppercase;
+            color: var(--primary-light); border-bottom: 1.5px solid var(--border-color);
+        }
+        td { padding: 0.9rem; font-size: 0.9rem; border-bottom: 1px solid rgba(255,255,255,0.06); }
+        .btn-pdf {
+            display: inline-flex; align-items: center; gap: 0.4rem;
+            padding: 0.45rem 0.85rem; border-radius: 6px;
+            background: rgba(16, 185, 129, 0.15); color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.35); text-decoration: none; font-weight: 600; font-size: 0.82rem;
+        }
+        .status-pill {
+            padding: 0.25rem 0.65rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700;
+            background: rgba(0, 242, 254, 0.12); color: var(--accent-cyan);
+        }
+        footer { background: #060914; border-top: 1.5px solid rgba(255, 107, 0, 0.2); color: var(--text-muted); padding: 2rem; text-align: center; }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="{% url 'userHome' %}" class="nav-logo"><i class="fas fa-cubes"></i> Stock<span>Optim</span></a>
+            <div class="nav-menu">
+                <a href="{% url 'userHome' %}" class="nav-btn"><i class="fas fa-home"></i> Home</a>
+                <a href="{% url 'analytics' %}" class="nav-btn"><i class="fas fa-chart-pie"></i> Analytics &amp; XAI</a>
+                <a href="{% url 'training' %}" class="nav-btn"><i class="fas fa-chart-line"></i> Training Results</a>
+                <a href="{% url 'prediction' %}" class="nav-btn"><i class="fas fa-cubes-stacked"></i> Run Optimization</a>
+                <a href="{% url 'prediction_history' %}" class="nav-btn active"><i class="fas fa-clock-rotate-left"></i> History</a>
+                <a href="{% url 'log' %}" class="nav-btn logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <div>
+                <h1>Forecast <span>History &amp; PDF Reports</span></h1>
+                <p style="color:var(--text-muted);">Saved material stock predictions and SHAP/LIME explainability summaries</p>
+            </div>
+            <a href="{% url 'prediction' %}" class="btn-pdf" style="background:rgba(255,107,0,0.2);color:#ff9d5c;border-color:rgba(255,107,0,0.4);">
+                <i class="fas fa-plus"></i> New Forecast
+            </a>
+        </div>
+
+        <div class="table-card">
+            {% if records %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Period</th>
+                        <th>Predicted Demand</th>
+                        <th>Inventory</th>
+                        <th>Recommended Order</th>
+                        <th>Status</th>
+                        <th>Top SHAP Driver</th>
+                        <th>Report</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in records %}
+                    <tr>
+                        <td>{{ r.created_at|date:"Y-m-d H:i" }}</td>
+                        <td>{{ r.month }}/{{ r.year }}</td>
+                        <td><strong>{{ r.predicted_demand|floatformat:2 }} T</strong></td>
+                        <td>{{ r.inventory|floatformat:1 }} T</td>
+                        <td style="color:var(--primary-light);">{{ r.recommended_order|floatformat:2 }} T</td>
+                        <td><span class="status-pill">{{ r.stock_status }}</span></td>
+                        <td>
+                            {% if r.top_shap_factors %}
+                                {{ r.top_shap_factors.0.feature }} ({{ r.top_shap_factors.0.shap_impact|floatformat:1 }})
+                            {% else %}
+                                --
+                            {% endif %}
+                        </td>
+                        <td>
+                            <a href="{% url 'download_report' r.id %}" class="btn-pdf">
+                                <i class="fas fa-file-pdf"></i> PDF
+                            </a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p style="text-align:center;color:var(--text-muted);padding:2.5rem;">No predictions recorded yet. Run an optimization forecast to generate your first report.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <footer><p>&copy; 2026 StockOptim MLOps System.</p></footer>
+</body>
+</html>

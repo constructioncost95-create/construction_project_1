@@ -1,0 +1,168 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Dataset Analytics and Global Explainable AI - StockOptim MLOps.">
+    <title>Dataset Analytics &amp; Global XAI | StockOptim</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #ff6b00; --primary-light: #ff9d5c; --bg-dark: #0a0f1d;
+            --bg-card: rgba(18, 24, 43, 0.85); --border-color: rgba(255, 107, 0, 0.18);
+            --text-main: #f3f4f6; --text-muted: #9ca3af; --accent-cyan: #00f2fe; --success: #10b981;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Outfit', sans-serif; background-color: var(--bg-dark);
+            background-image: linear-gradient(var(--border-color) 1px, transparent 1px),
+                              linear-gradient(90deg, var(--border-color) 1px, transparent 1px);
+            background-size: 45px 45px; color: var(--text-main); min-height: 100vh;
+            display: flex; flex-direction: column;
+        }
+        .navbar {
+            position: fixed; top: 0; width: 100%; z-index: 999;
+            background: rgba(10, 15, 29, 0.95); backdrop-filter: blur(16px);
+            border-bottom: 1.5px solid rgba(255, 107, 0, 0.2); padding: 1rem 0;
+        }
+        .nav-container {
+            max-width: 1400px; margin: 0 auto; padding: 0 2rem;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .nav-logo {
+            display: flex; align-items: center; gap: 0.6rem; text-decoration: none;
+            font-family: 'Space Grotesk', sans-serif; font-size: 1.5rem; font-weight: 700; color: var(--text-main);
+        }
+        .nav-logo i, .nav-logo span { color: var(--primary); }
+        .nav-menu { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+        .nav-btn {
+            display: flex; align-items: center; gap: 0.45rem; text-decoration: none;
+            color: var(--text-muted); font-weight: 500; font-size: 0.9rem;
+            padding: 0.55rem 1rem; border-radius: 8px; border: 1px solid transparent;
+        }
+        .nav-btn:hover, .nav-btn.active {
+            color: var(--primary-light); border-color: rgba(255, 107, 0, 0.3); background: rgba(255, 107, 0, 0.06);
+        }
+        .nav-btn.logout { background: rgba(239, 68, 68, 0.1); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.2); }
+        .container { max-width: 1400px; width: 100%; margin: 0 auto; padding: 7.5rem 2rem 4rem; flex: 1; }
+        .page-header { text-align: center; margin-bottom: 2.5rem; }
+        .page-header h1 { font-family: 'Space Grotesk', sans-serif; font-size: 2.3rem; margin-bottom: 0.5rem; }
+        .page-header h1 span { color: var(--primary-light); }
+        .page-header p { color: var(--text-muted); }
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; margin-bottom: 2rem; }
+        .kpi-card {
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 14px; padding: 1.4rem;
+        }
+        .kpi-label { font-size: 0.78rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.4rem; }
+        .kpi-val { font-family: 'Space Grotesk', sans-serif; font-size: 1.8rem; font-weight: 700; color: var(--primary-light); }
+        .charts-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 1.8rem; }
+        .chart-card {
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 16px; padding: 1.6rem;
+        }
+        .chart-card h3 { font-family: 'Space Grotesk', sans-serif; margin-bottom: 1rem; color: var(--accent-cyan); }
+        .chart-card img { width: 100%; border-radius: 10px; display: block; }
+        .loading-box { text-align: center; padding: 3rem; color: var(--text-muted); font-size: 1.05rem; }
+        footer { background: #060914; border-top: 1.5px solid rgba(255, 107, 0, 0.2); color: var(--text-muted); padding: 2rem; text-align: center; }
+        @media (max-width: 900px) { .kpi-grid { grid-template-columns: 1fr 1fr; } .charts-grid { grid-template-columns: 1fr; } }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="{% url 'userHome' %}" class="nav-logo"><i class="fas fa-cubes"></i> Stock<span>Optim</span></a>
+            <div class="nav-menu">
+                <a href="{% url 'userHome' %}" class="nav-btn"><i class="fas fa-home"></i> Home</a>
+                <a href="{% url 'analytics' %}" class="nav-btn active"><i class="fas fa-chart-pie"></i> Analytics &amp; XAI</a>
+                <a href="{% url 'training' %}" class="nav-btn"><i class="fas fa-chart-line"></i> Training Results</a>
+                <a href="{% url 'prediction' %}" class="nav-btn"><i class="fas fa-cubes-stacked"></i> Run Optimization</a>
+                <a href="{% url 'prediction_history' %}" class="nav-btn"><i class="fas fa-clock-rotate-left"></i> History</a>
+                <a href="{% url 'log' %}" class="nav-btn logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <h1>Dataset Analytics &amp; <span>Global SHAP Explainability</span></h1>
+            <p>Live exploratory analytics and global feature attributions streamed from Hugging Face Space (<code>{{ hf_api_url }}</code>)</p>
+        </div>
+
+        <div id="loadingBox" class="loading-box">
+            <i class="fas fa-spinner fa-spin"></i> Loading dataset analytics and global SHAP attributions...
+        </div>
+
+        <div id="analyticsContent" style="display: none;">
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-label">Total Training Records</div>
+                    <div class="kpi-val" id="kpiRows">--</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Mean Material Demand</div>
+                    <div class="kpi-val" id="kpiMeanDemand" style="color: var(--accent-cyan);">--</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Mean Site Inventory</div>
+                    <div class="kpi-val" id="kpiMeanInv" style="color: var(--success);">--</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Input Features Modeled</div>
+                    <div class="kpi-val" id="kpiFeatures">--</div>
+                </div>
+            </div>
+
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <h3><i class="fas fa-ranking-star"></i> Global SHAP Feature Importance</h3>
+                    <img id="imgGlobalShap" alt="Global SHAP importance chart">
+                </div>
+                <div class="chart-card">
+                    <h3><i class="fas fa-chart-line"></i> Monthly Demand vs Concrete &amp; Inventory</h3>
+                    <img id="imgMonthlyTrend" alt="Monthly trend chart">
+                </div>
+                <div class="chart-card" style="grid-column: 1 / -1;">
+                    <h3><i class="fas fa-fire"></i> Feature Correlation Matrix</h3>
+                    <img id="imgCorr" alt="Feature correlation heatmap">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer><p>&copy; 2026 StockOptim MLOps Analytics Suite.</p></footer>
+
+    <script>
+        const HF_API_URL = "{{ hf_api_url|escapejs }}";
+        async function loadAnalytics() {
+            const box = document.getElementById('loadingBox');
+            try {
+                const res = await fetch(`${HF_API_URL}/analytics`);
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.detail || 'Failed to load analytics');
+
+                document.getElementById('kpiRows').textContent = Number(data.summary.total_records).toLocaleString();
+                document.getElementById('kpiMeanDemand').textContent = `${Number(data.summary.demand_mean).toLocaleString()} T`;
+                document.getElementById('kpiMeanInv').textContent = `${Number(data.summary.inventory_mean).toLocaleString()} T`;
+                document.getElementById('kpiFeatures').textContent = data.summary.feature_count;
+
+                document.getElementById('imgGlobalShap').src = data.charts.global_shap;
+                document.getElementById('imgMonthlyTrend').src = data.charts.monthly_trend;
+                document.getElementById('imgCorr').src = data.charts.correlation_heatmap;
+
+                box.style.display = 'none';
+                document.getElementById('analyticsContent').style.display = 'block';
+            } catch (err) {
+                box.innerHTML = `<span style="color:#f87171;">Could not reach HF Space (${err.message}). Make sure Space is deployed and running.</span>`;
+            }
+        }
+        loadAnalytics();
+    </script>
+</body>
+</html>

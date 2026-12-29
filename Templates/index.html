@@ -1,0 +1,1149 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Predictive Model to Optimize Material Stock Management Using Machine Learning in a Construction Company.">
+    <title>Material Stock Optimization AI | Construction ML</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #ff6b00;
+            --primary-light: #ff9d5c;
+            --primary-dark: #cc5200;
+            --bg-dark: #0a0f1d;
+            --bg-card: rgba(18, 24, 43, 0.8);
+            --border-color: rgba(255, 107, 0, 0.15);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --success: #10b981;
+            --shadow-glow: rgba(255, 107, 0, 0.25);
+            --shadow-glow-cyan: rgba(0, 242, 254, 0.2);
+            --accent-cyan: #00f2fe;
+        }
+
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-dark);
+            background-image: 
+                linear-gradient(var(--border-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border-color) 1px, transparent 1px);
+            background-size: 50px 50px;
+            background-position: center;
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: absolute;
+            top: 20%;
+            left: -10%;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, var(--shadow-glow) 0%, transparent 70%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        body::after {
+            content: '';
+            position: absolute;
+            bottom: 20%;
+            right: -10%;
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, var(--shadow-glow-cyan) 0%, transparent 70%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* ===== NAVBAR ===== */
+        .navbar {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 999;
+            background: rgba(10, 15, 29, 0.85);
+            backdrop-filter: blur(16px);
+            border-bottom: 1.5px solid rgba(255, 107, 0, 0.2);
+            padding: 1.1rem 0;
+            transition: all 0.4s ease;
+        }
+
+        .nav-container {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 0 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            text-decoration: none;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .nav-logo i {
+            color: var(--primary);
+            filter: drop-shadow(0 0 8px var(--primary));
+        }
+
+        .nav-logo span {
+            color: var(--primary);
+        }
+
+        .nav-menu {
+            display: flex;
+            gap: 0.6rem;
+            align-items: center;
+        }
+
+        .nav-btn {
+            text-decoration: none;
+            color: var(--text-muted);
+            font-weight: 500;
+            font-size: 0.95rem;
+            padding: 0.6rem 1.3rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+
+        .nav-btn:hover, .nav-btn.active {
+            color: var(--primary-light);
+            border-color: rgba(255, 107, 0, 0.3);
+            background: rgba(255, 107, 0, 0.05);
+        }
+
+        .nav-btn.register {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff;
+            box-shadow: 0 4px 15px var(--shadow-glow);
+            border: none;
+        }
+
+        .nav-btn.register:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 0, 0.4);
+        }
+
+        .menu-toggle {
+            display: none;
+            font-size: 1.8rem;
+            color: var(--primary);
+            cursor: pointer;
+        }
+
+        /* ===== HERO ===== */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8rem 2rem 4rem;
+            position: relative;
+            z-index: 1;
+            text-align: center;
+        }
+
+        .hero-inner {
+            max-width: 1000px;
+            width: 100%;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            background: rgba(255, 107, 0, 0.1);
+            border: 1px solid rgba(255, 107, 0, 0.3);
+            color: var(--primary-light);
+            font-weight: 600;
+            font-size: 0.88rem;
+            padding: 0.5rem 1.4rem;
+            border-radius: 50px;
+            margin-bottom: 2rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .hero h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(2.2rem, 5.5vw, 4.2rem);
+            font-weight: 700;
+            line-height: 1.15;
+            margin-bottom: 1.5rem;
+            letter-spacing: -0.02em;
+        }
+
+        .hero h1 span {
+            background: linear-gradient(135deg, var(--primary), var(--primary-light), var(--accent-cyan));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p {
+            color: var(--text-muted);
+            font-size: clamp(1rem, 2vw, 1.25rem);
+            line-height: 1.7;
+            max-width: 800px;
+            margin: 0 auto 3rem;
+        }
+
+        .hero-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 2rem;
+            margin-bottom: 4rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            padding: 2.2rem;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(12px);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2.4rem;
+            font-weight: 700;
+            color: var(--primary-light);
+            margin-bottom: 0.4rem;
+        }
+
+        .stat-label {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .hero-btns {
+            display: flex;
+            justify-content: center;
+            gap: 1.2rem;
+            flex-wrap: wrap;
+            margin-bottom: 4rem;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 1rem 2rem;
+            font-size: 1.05rem;
+            font-weight: 600;
+            border-radius: 10px;
+            text-decoration: none;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff;
+            box-shadow: 0 8px 24px var(--shadow-glow);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(255, 107, 0, 0.45);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateY(-3px);
+        }
+
+        /* ===== GENERAL SECTIONS ===== */
+        section {
+            padding: 8rem 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .section-wrapper {
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        .text-center {
+            text-align: center;
+            margin-bottom: 4.5rem;
+        }
+
+        .section-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--primary-light);
+            font-weight: 700;
+            font-size: 0.82rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 0.8rem;
+        }
+
+        .section-title {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(2rem, 4vw, 2.8rem);
+            font-weight: 700;
+            margin-bottom: 1.2rem;
+        }
+
+        .section-subtitle {
+            color: var(--text-muted);
+            font-size: 1.05rem;
+            max-width: 700px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* ===== FEATURES ===== */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+            gap: 2rem;
+        }
+
+        .feature-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2.5rem;
+            transition: all 0.35s ease;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .feature-card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(255, 107, 0, 0.4);
+            box-shadow: 0 12px 35px var(--shadow-glow);
+        }
+
+        .f-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.6rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .f-icon.icon-orange {
+            background: rgba(255, 107, 0, 0.1);
+            color: var(--primary);
+        }
+
+        .f-icon.icon-cyan {
+            background: rgba(0, 242, 254, 0.1);
+            color: var(--accent-cyan);
+        }
+
+        .feature-card h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.35rem;
+            font-weight: 700;
+            margin-bottom: 0.9rem;
+            color: var(--text-main);
+        }
+
+        .feature-card p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            line-height: 1.6;
+        }
+
+        /* ===== HOW IT WORKS ===== */
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 2rem;
+            position: relative;
+        }
+
+        .step-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 2.2rem;
+            text-align: center;
+            position: relative;
+            transition: all 0.35s ease;
+        }
+
+        .step-card:hover {
+            transform: translateY(-6px);
+            border-color: var(--accent-cyan);
+            box-shadow: 0 12px 35px var(--shadow-glow-cyan);
+        }
+
+        .step-number {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 34px;
+            height: 34px;
+            background: var(--primary);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 0.95rem;
+            box-shadow: 0 0 10px var(--shadow-glow);
+        }
+
+        .step-icon {
+            font-size: 2.6rem;
+            margin-bottom: 1.2rem;
+        }
+
+        .step-card h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1.15rem;
+            margin-bottom: 0.7rem;
+        }
+
+        .step-card p {
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            line-height: 1.6;
+        }
+
+        /* ===== ABOUT ===== */
+        .about-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+            align-items: center;
+        }
+
+        .about-visual {
+            position: relative;
+            display: flex;
+            justify-content: center;
+        }
+
+        .about-img-box {
+            width: 100%;
+            max-width: 480px;
+            height: 380px;
+            border-radius: 20px;
+            border: 2px solid var(--border-color);
+            background: radial-gradient(circle, rgba(18,24,43,0.5) 0%, rgba(6,10,20,0.9) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            font-size: 5rem;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .about-img-box i {
+            color: var(--primary);
+            filter: drop-shadow(0 0 15px var(--primary));
+        }
+
+        .about-img-box::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, rgba(255, 107, 0, 0.08) 0%, transparent 100%);
+        }
+
+        .about-badge-float {
+            position: absolute;
+            bottom: 25px;
+            right: 25px;
+            background: rgba(10, 15, 29, 0.95);
+            border: 1px solid var(--accent-cyan);
+            border-radius: 12px;
+            padding: 0.8rem 1.4rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .about-badge-float span {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1.4rem;
+            color: var(--accent-cyan);
+        }
+
+        .about-text h2 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 1.2rem;
+            line-height: 1.25;
+        }
+
+        .about-text p {
+            color: var(--text-muted);
+            line-height: 1.7;
+            margin-bottom: 1.5rem;
+            font-size: 0.98rem;
+        }
+
+        .about-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.8rem;
+            margin-bottom: 2rem;
+        }
+
+        .about-list li {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+            font-size: 0.95rem;
+            color: var(--text-main);
+        }
+
+        .about-list li i {
+            color: var(--accent-cyan);
+        }
+
+        /* ===== CONTACT ===== */
+        .contact-wrapper {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+        }
+
+        .contact-info h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            margin-bottom: 1.2rem;
+        }
+
+        .contact-info p {
+            color: var(--text-muted);
+            margin-bottom: 2.2rem;
+            line-height: 1.7;
+        }
+
+        .contact-item {
+            display: flex;
+            gap: 1.2rem;
+            margin-bottom: 1.8rem;
+            align-items: center;
+        }
+
+        .c-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .contact-item .info strong {
+            display: block;
+            font-size: 0.9rem;
+            color: var(--text-main);
+            margin-bottom: 0.2rem;
+        }
+
+        .contact-item .info span {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+        }
+
+        .contact-form-box {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            padding: 3rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        }
+
+        .contact-form-box h3 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 2rem;
+            text-align: center;
+            color: var(--primary-light);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.4rem;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.9rem 1.1rem;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.95rem;
+            color: var(--text-main);
+            background: rgba(10, 15, 29, 0.6);
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            border-color: var(--primary);
+            background: rgba(10, 15, 29, 0.9);
+            box-shadow: 0 0 0 4px rgba(255, 107, 0, 0.15);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 1rem;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff;
+            font-size: 1.05rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.35s ease;
+            box-shadow: 0 8px 24px var(--shadow-glow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            font-family: 'Outfit', sans-serif;
+        }
+
+        .btn-submit:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 30px rgba(255, 107, 0, 0.45);
+        }
+
+        /* ===== FOOTER ===== */
+        footer {
+            background: #060914;
+            border-top: 1.5px solid rgba(255, 107, 0, 0.2);
+            color: var(--text-muted);
+            padding: 4rem 2rem 2.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .footer-inner {
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        .footer-top {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr;
+            gap: 3rem;
+            margin-bottom: 3rem;
+            padding-bottom: 3rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .footer-brand .logo {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 1.2rem;
+            display: block;
+        }
+
+        .footer-brand .logo span {
+            color: var(--primary);
+        }
+
+        .footer-brand p {
+            font-size: 0.9rem;
+            line-height: 1.8;
+        }
+
+        .footer-col h4 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-weight: 700;
+            font-size: 1rem;
+            color: var(--primary-light);
+            margin-bottom: 1.2rem;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+        }
+
+        .footer-col ul {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 0.7rem;
+        }
+
+        .footer-col ul li a {
+            text-decoration: none;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            transition: color 0.3s;
+        }
+
+        .footer-col ul li a:hover {
+            color: var(--primary-light);
+        }
+
+        .footer-bottom {
+            text-align: center;
+            font-size: 0.85rem;
+        }
+
+        .footer-bottom strong {
+            color: var(--primary-light);
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 1024px) {
+            .about-grid, .contact-wrapper {
+                grid-template-columns: 1fr;
+                gap: 3rem;
+            }
+
+            .footer-top {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .menu-toggle {
+                display: block;
+            }
+
+            .nav-menu {
+                display: none;
+                position: absolute;
+                top: 100%;
+                left: 0;
+                width: 100%;
+                background: rgba(10, 15, 29, 0.98);
+                flex-direction: column;
+                padding: 1.5rem;
+                gap: 0.8rem;
+                border-bottom: 2.5px solid var(--primary);
+                box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            }
+
+            .nav-menu.open {
+                display: flex;
+            }
+
+            .hero h1 {
+                font-size: 2.2rem;
+            }
+
+            .hero-stats {
+                grid-template-columns: 1fr 1fr;
+                gap: 1.5rem;
+            }
+
+            .steps {
+                grid-template-columns: 1fr;
+                gap: 2.5rem;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .footer-top {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .fade-in {
+            animation: fadeInUp 0.7s ease both;
+        }
+
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+        .delay-3 { animation-delay: 0.3s; }
+        .delay-4 { animation-delay: 0.4s; }
+    </style>
+</head>
+
+<body>
+
+    <!-- ===== NAVBAR ===== -->
+    <nav class="navbar" id="navbar">
+        <div class="nav-container">
+            <a href="/" class="nav-logo">
+                <i class="fas fa-cubes"></i> Stock<span>Optim</span>
+            </a>
+            <div class="menu-toggle" id="mobileMenu">
+                <i class="fas fa-bars"></i>
+            </div>
+            <div class="nav-menu" id="navMenu">
+                <a href="/" class="nav-btn active">Home</a>
+                <a href="#features" class="nav-btn">Features</a>
+                <a href="#about" class="nav-btn">About</a>
+                <a href="userLoginForm" class="nav-btn">User Login</a>
+                <a href="adminLoginForm" class="nav-btn">Admin Login</a>
+                <a href="userRegisterForm" class="nav-btn register">Register</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ===== HERO ===== -->
+    <header class="hero">
+        <div class="hero-inner">
+            <div class="hero-badge fade-in">
+                <i class="fas fa-microchip"></i> Machine Learning in Construction
+            </div>
+            <h1 class="fade-in delay-1">
+                Optimized <span>Material Stock</span><br>Management System
+            </h1>
+            <p class="fade-in delay-2">
+                Empower your construction logistics. Predict materials demand, minimize storage costs, and prevent delays using advanced predictive ML modeling (LightGBM, XGBoost, and CatBoost).
+            </p>
+
+            <div class="hero-stats fade-in delay-2">
+                <div class="stat-item">
+                    <div class="stat-value">99.94%</div>
+                    <div class="stat-label">Model Accuracy</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">6+</div>
+                    <div class="stat-label">Algorithms Benchmarked</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">&lt;0.2s</div>
+                    <div class="stat-label">Inference Time</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">18+</div>
+                    <div class="stat-label">Parameters Analyzed</div>
+                </div>
+            </div>
+
+            <div class="hero-btns fade-in delay-3">
+                <a href="userLoginForm" class="btn btn-primary"><i class="fas fa-sign-in-alt"></i> User Login</a>
+                <a href="adminLoginForm" class="btn btn-secondary"><i class="fas fa-shield-alt"></i> Admin Panel</a>
+                <a href="userRegisterForm" class="btn btn-secondary"><i class="fas fa-user-plus"></i> Get Started</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===== FEATURES SECTION ===== -->
+    <section class="features" id="features">
+        <div class="section-wrapper">
+            <div class="text-center">
+                <span class="section-label"><i class="fas fa-star"></i> Smart Features</span>
+                <h2 class="section-title">Why StockOptim?</h2>
+                <p class="section-subtitle">Predictive models are trained on real construction project metadata, market indicators, and delivery histories.</p>
+            </div>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="f-icon icon-orange"><i class="fas fa-chart-line"></i></div>
+                    <h3>Precision Demand Forecasting</h3>
+                    <p>Leverages LightGBM to analyze weather indices, project counts, market growth, and concrete production rates to forecast stock requirements accurately.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="f-icon icon-cyan"><i class="fas fa-warehouse"></i></div>
+                    <h3>Inventory Level Optimization</h3>
+                    <p>Prevent overstocking costs and inventory dry outs. The system identifies optimal boundaries for stock safety buffers.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="f-icon icon-orange"><i class="fas fa-hourglass-half"></i></div>
+                    <h3>Supplier Delay Modeling</h3>
+                    <p>Account for real-world supply chains. The ML model takes supplier delays and labor availabilities into account for forecasts.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="f-icon icon-cyan"><i class="fas fa-shield-alt"></i></div>
+                    <h3>Role-Based Access</h3>
+                    <p>Distinct dashboards for system administrators and field engineers/project managers to manage logs and request forecasts securely.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== HOW IT WORKS ===== -->
+    <section class="how-it-works" id="how">
+        <div class="section-wrapper">
+            <div class="text-center">
+                <span class="section-label"><i class="fas fa-tasks"></i> Operational Workflow</span>
+                <h2 class="section-title">How the System Works</h2>
+                <p class="section-subtitle">Our ML model integrates into your daily construction operations in three simple steps.</p>
+            </div>
+            <div class="steps">
+                <div class="step-card">
+                    <div class="step-number">1</div>
+                    <div class="step-icon">📋</div>
+                    <h3>Input Parameters</h3>
+                    <p>Enter current parameters such as total active projects, client counts, fuel prices, and concrete production.</p>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">2</div>
+                    <div class="step-icon">🤖</div>
+                    <h3>ML Engine Executes</h3>
+                    <p>Our pre-trained LightGBM model processes input indicators through optimized decision trees.</p>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">3</div>
+                    <div class="step-icon">📊</div>
+                    <h3>Forecast & Report</h3>
+                    <p>Get precise required stock level limits and visual metrics detailing model validation statistics.</p>
+                </div>
+                <div class="step-card">
+                    <div class="step-number">4</div>
+                    <div class="step-icon">🏗️</div>
+                    <h3>Build & Procure</h3>
+                    <p>Execute logistics actions with minimal material waste and optimum warehouse utilization.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== ABOUT SECTION ===== -->
+    <section class="about" id="about">
+        <div class="section-wrapper">
+            <div class="about-grid">
+                <div class="about-visual">
+                    <div class="about-img-box">
+                        <i class="fas fa-truck-ramp-box"></i>
+                        <div class="about-badge-float">
+                            <span>0.9994</span>
+                            R² Validation Score
+                        </div>
+                    </div>
+                </div>
+                <div class="about-text">
+                    <span class="section-label"><i class="fas fa-info-circle"></i> Project Scope</span>
+                    <h2>Revolutionizing Construction Logistics with Artificial Intelligence</h2>
+                    <p>In standard construction logistics, warehouses suffer from either surplus assets or critical project delays. Our predictive model addresses this issue by leveraging machine learning algorithms trained on parameters like client count, weather factors, delay risks, and market growth.</p>
+                    <ul class="about-list">
+                        <li><i class="fas fa-check-circle"></i> Best proposed model: LightGBM (R² ~0.999397)</li>
+                        <li><i class="fas fa-check-circle"></i> Benchmark comparison against Random Forest (Existing System)</li>
+                        <li><i class="fas fa-check-circle"></i> Secure Django backend integration</li>
+                        <li><i class="fas fa-check-circle"></i> Complete prediction tracking history log</li>
+                    </ul>
+                    <div style="margin-top:2rem;">
+                        <a href="userRegisterForm" class="btn btn-primary"><i class="fas fa-calculator"></i> Test Prediction Model</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== CONTACT SECTION ===== -->
+    <section class="contact" id="contact">
+        <div class="section-wrapper">
+            <div class="text-center">
+                <span class="section-label"><i class="fas fa-envelope"></i> Support Portal</span>
+                <h2 class="section-title">Get In Touch</h2>
+                <p class="section-subtitle">Have questions or want to partner with our research team? Send us a message.</p>
+            </div>
+            <div class="contact-wrapper">
+                <div class="contact-info">
+                    <h3>Talk Logistics Optimization 🏗️</h3>
+                    <p>We are continuously researching more complex deep learning networks for global material supply routing optimization. Let's collaborate.</p>
+
+                    <div class="contact-item">
+                        <div class="c-icon" style="background: rgba(255, 107, 0, 0.1); color: var(--primary);">
+                            <i class="fas fa-envelope"></i>
+                        </div>
+                        <div class="info">
+                            <strong>Email Inquiries</strong>
+                            <span>research@construction-ml.org</span>
+                        </div>
+                    </div>
+                    <div class="contact-item">
+                        <div class="c-icon" style="background: rgba(0, 242, 254, 0.1); color: var(--accent-cyan);">
+                            <i class="fas fa-map-marker-alt"></i>
+                        </div>
+                        <div class="info">
+                            <strong>Lab Location</strong>
+                            <span>Logistics Research Lab, India</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="contact-form-box">
+                    <h3>✉️ Send a Message</h3>
+                    <form method="post" action="contact">
+                        {% csrf_token %}
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="name">Your Name</label>
+                                <input type="text" id="name" name="name" placeholder="e.g. John Doe" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="email">Email Address</label>
+                                <input type="email" id="email" name="email" placeholder="john@example.com" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="subject">Subject</label>
+                            <input type="text" id="subject" name="subject" placeholder="Integration inquiry..." required>
+                        </div>
+                        <div class="form-group">
+                            <label for="message">Message</label>
+                            <textarea id="message" name="message" rows="5" placeholder="Detail your request..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn-submit">
+                            <i class="fas fa-paper-plane"></i> Submit Message
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== FOOTER ===== -->
+    <footer>
+        <div class="footer-inner">
+            <div class="footer-top">
+                <div class="footer-brand">
+                    <span class="logo">Stock<span>Optim</span></span>
+                    <p>Predictive Model to Optimize Material Stock Management Using Machine Learning in a Construction Company.</p>
+                </div>
+                <div class="footer-col">
+                    <h4>Navigation</h4>
+                    <ul>
+                        <li><a href="/">Home</a></li>
+                        <li><a href="#features">Features</a></li>
+                        <li><a href="#about">About</a></li>
+                    </ul>
+                </div>
+                <div class="footer-col">
+                    <h4>Secure Access</h4>
+                    <ul>
+                        <li><a href="userLoginForm">Engineer Login</a></li>
+                        <li><a href="adminLoginForm">Admin Portal</a></li>
+                        <li><a href="userRegisterForm">Register</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 <strong>StockOptim AI</strong>. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===== SCRIPTS ===== -->
+    <script>
+        // Mobile Menu Toggle
+        document.getElementById('mobileMenu').addEventListener('click', function () {
+            const menu = document.getElementById('navMenu');
+            menu.classList.toggle('open');
+            this.innerHTML = menu.classList.contains('open')
+                ? '<i class="fas fa-times"></i>'
+                : '<i class="fas fa-bars"></i>';
+        });
+
+        // Navbar Scroll styling
+        window.addEventListener('scroll', function () {
+            const nav = document.getElementById('navbar');
+            if (window.scrollY > 60) {
+                nav.style.padding = '0.7rem 0';
+                nav.style.background = 'rgba(10, 15, 29, 0.95)';
+                nav.style.boxShadow = '0 6px 30px rgba(255, 107, 0, 0.15)';
+            } else {
+                nav.style.padding = '1.1rem 0';
+                nav.style.background = 'rgba(10, 15, 29, 0.85)';
+                nav.style.boxShadow = 'none';
+            }
+        });
+
+        // Smooth Anchor Scroll
+        document.querySelectorAll('a[href^="#"]').forEach(a => {
+            a.addEventListener('click', function (e) {
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    e.preventDefault();
+                    window.scrollTo({ top: target.offsetTop - 80, behavior: 'smooth' });
+                    document.getElementById('navMenu').classList.remove('open');
+                    document.getElementById('mobileMenu').innerHTML = '<i class="fas fa-bars"></i>';
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

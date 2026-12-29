@@ -1,0 +1,628 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Calculate Material Demand with Explainable AI (SHAP & LIME) - StockOptim MLOps.">
+    <title>Material Stock Forecast &amp; XAI | StockOptim</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #ff6b00;
+            --primary-light: #ff9d5c;
+            --primary-dark: #cc5200;
+            --bg-dark: #0a0f1d;
+            --bg-card: rgba(18, 24, 43, 0.85);
+            --border-color: rgba(255, 107, 0, 0.18);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --shadow-glow: rgba(255, 107, 0, 0.25);
+            --accent-cyan: #00f2fe;
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-dark);
+            background-image:
+                linear-gradient(var(--border-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border-color) 1px, transparent 1px);
+            background-size: 45px 45px;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow-x: hidden;
+        }
+
+        /* NAVBAR */
+        .navbar {
+            position: fixed; top: 0; width: 100%; z-index: 999;
+            background: rgba(10, 15, 29, 0.95);
+            backdrop-filter: blur(16px);
+            border-bottom: 1.5px solid rgba(255, 107, 0, 0.2);
+            padding: 1rem 0;
+        }
+        .nav-container {
+            max-width: 1400px; margin: 0 auto; padding: 0 2rem;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .nav-logo {
+            display: flex; align-items: center; gap: 0.6rem;
+            text-decoration: none; font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.5rem; font-weight: 700; color: var(--text-main);
+        }
+        .nav-logo i { color: var(--primary); }
+        .nav-logo span { color: var(--primary); }
+        .nav-menu { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+        .nav-btn {
+            display: flex; align-items: center; gap: 0.45rem;
+            text-decoration: none; color: var(--text-muted);
+            font-weight: 500; font-size: 0.9rem; padding: 0.55rem 1rem;
+            border-radius: 8px; transition: all 0.25s ease; border: 1px solid transparent;
+        }
+        .nav-btn:hover, .nav-btn.active {
+            color: var(--primary-light); border-color: rgba(255, 107, 0, 0.3);
+            background: rgba(255, 107, 0, 0.06);
+        }
+        .nav-btn.logout {
+            background: rgba(239, 68, 68, 0.1); color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+        .menu-toggle { display: none; font-size: 1.7rem; color: var(--primary); cursor: pointer; }
+
+        /* MAIN CONTAINER */
+        .container {
+            max-width: 1380px; width: 100%; margin: 0 auto;
+            padding: 7.5rem 2rem 4rem; flex: 1;
+        }
+        .top-grid {
+            display: grid; grid-template-columns: 0.95fr 1.25fr;
+            gap: 2.5rem; align-items: flex-start;
+        }
+
+        .left-label {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            background: rgba(255, 107, 0, 0.08); border: 1px solid rgba(255, 107, 0, 0.3);
+            color: var(--primary-light); font-weight: 700; font-size: 0.78rem;
+            text-transform: uppercase; letter-spacing: 0.08em;
+            padding: 0.38rem 1.1rem; border-radius: 50px; margin-bottom: 1rem;
+        }
+        .left-section h1 {
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: clamp(1.9rem, 3.2vw, 2.5rem); font-weight: 700;
+            line-height: 1.2; margin-bottom: 1rem;
+        }
+        .left-section h1 span { color: var(--primary-light); }
+        .left-section p { color: var(--text-muted); line-height: 1.65; margin-bottom: 1.5rem; }
+
+        .status-pill {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            padding: 0.5rem 1rem; border-radius: 8px;
+            background: rgba(18, 24, 43, 0.9); border: 1px solid var(--border-color);
+            font-size: 0.85rem; margin-bottom: 1.5rem;
+        }
+        .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--warning); display: inline-block; }
+        .dot.ok { background: var(--success); box-shadow: 0 0 8px var(--success); }
+        .dot.err { background: var(--danger); }
+
+        .info-card {
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 14px; padding: 1.3rem 1.5rem; margin-bottom: 1rem;
+        }
+        .info-card h3 {
+            font-family: 'Space Grotesk', sans-serif; font-size: 1rem;
+            color: var(--primary-light); margin-bottom: 0.5rem; display: flex; align-items: center; gap: 0.5rem;
+        }
+        .recent-list { list-style: none; display: flex; flex-direction: column; gap: 0.65rem; }
+        .recent-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0.6rem 0.8rem; border-radius: 8px;
+            background: rgba(10, 15, 29, 0.55); border: 1px solid rgba(255,255,255,0.05);
+            font-size: 0.85rem;
+        }
+        .recent-item a { color: var(--accent-cyan); text-decoration: none; font-weight: 600; }
+
+        /* FORM CARD */
+        .form-card, .xai-section {
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 18px; padding: 2.2rem;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3); backdrop-filter: blur(12px);
+        }
+        .form-title {
+            margin-bottom: 1.5rem; border-bottom: 1px solid var(--border-color);
+            padding-bottom: 0.9rem; display: flex; justify-content: space-between; align-items: center;
+        }
+        .form-title h2 {
+            font-family: 'Space Grotesk', sans-serif; font-size: 1.45rem;
+            display: flex; align-items: center; gap: 0.6rem;
+        }
+        .form-title h2 i { color: var(--primary-light); }
+
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.15rem; }
+        .input-group { display: flex; flex-direction: column; }
+        .input-group label {
+            margin-bottom: 0.4rem; font-weight: 600; font-size: 0.78rem;
+            color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em;
+        }
+        .input-group input, .input-group select {
+            width: 100%; padding: 0.78rem 0.95rem;
+            border: 1px solid var(--border-color); border-radius: 8px;
+            font-family: 'Outfit', sans-serif; font-size: 0.94rem;
+            color: var(--text-main); background: rgba(10, 15, 29, 0.7); outline: none;
+        }
+        .input-group input:focus, .input-group select:focus {
+            border-color: var(--primary); box-shadow: 0 0 0 3px rgba(255, 107, 0, 0.15);
+        }
+
+        .adv-toggle {
+            margin-top: 1.3rem; background: rgba(0, 242, 254, 0.06);
+            border: 1px solid rgba(0, 242, 254, 0.25); color: var(--accent-cyan);
+            padding: 0.6rem 1rem; border-radius: 8px; cursor: pointer;
+            font-family: 'Outfit', sans-serif; font-weight: 600; font-size: 0.88rem;
+            display: inline-flex; align-items: center; gap: 0.5rem;
+        }
+        .adv-panel { display: none; margin-top: 1.2rem; padding-top: 1.2rem; border-top: 1px dashed var(--border-color); }
+        .adv-panel.open { display: block; }
+
+        .btn-submit {
+            width: 100%; margin-top: 1.6rem; padding: 1rem;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: #fff; font-size: 1.02rem; font-weight: 700; border: none;
+            border-radius: 8px; cursor: pointer; transition: all 0.3s ease;
+            box-shadow: 0 8px 24px var(--shadow-glow);
+            display: flex; align-items: center; justify-content: center; gap: 0.6rem;
+        }
+        .btn-submit:disabled { opacity: 0.6; cursor: wait; }
+        .btn-submit:hover:not(:disabled) { transform: translateY(-2px); }
+
+        /* RESULTS & XAI */
+        .results-wrapper { margin-top: 2.5rem; display: none; }
+        .results-wrapper.visible { display: block; animation: fadeIn 0.45s ease both; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+        .kpi-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.2rem; margin-bottom: 1.8rem;
+        }
+        .kpi-card {
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 14px; padding: 1.4rem;
+        }
+        .kpi-card.highlight {
+            background: linear-gradient(135deg, rgba(204, 82, 0, 0.85), rgba(255, 107, 0, 0.85));
+            border-color: rgba(255,255,255,0.2);
+        }
+        .kpi-label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: rgba(255,255,255,0.75); margin-bottom: 0.4rem; }
+        .kpi-val { font-family: 'Space Grotesk', sans-serif; font-size: 1.9rem; font-weight: 800; }
+        .kpi-sub { font-size: 0.82rem; color: rgba(255,255,255,0.78); margin-top: 0.25rem; }
+
+        .xai-header {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;
+        }
+        .xai-header h2 { font-family: 'Space Grotesk', sans-serif; font-size: 1.45rem; }
+        .btn-pdf {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            background: rgba(16, 185, 129, 0.15); color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            padding: 0.65rem 1.2rem; border-radius: 8px; text-decoration: none;
+            font-weight: 700; font-size: 0.9rem;
+        }
+        .xai-charts { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+        .chart-box {
+            background: rgba(10, 15, 29, 0.7); border: 1px solid var(--border-color);
+            border-radius: 12px; padding: 1.1rem;
+        }
+        .chart-box h3 {
+            font-family: 'Space Grotesk', sans-serif; font-size: 1.05rem;
+            margin-bottom: 0.8rem; color: var(--primary-light);
+        }
+        .chart-box img { width: 100%; border-radius: 8px; display: block; }
+
+        .factors-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+        .factor-table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+        .factor-table th, .factor-table td {
+            padding: 0.55rem 0.6rem; border-bottom: 1px solid rgba(255,255,255,0.06); text-align: left;
+        }
+        .factor-table th { color: var(--text-muted); font-size: 0.76rem; text-transform: uppercase; }
+        .pos { color: #ff9d5c; font-weight: 700; }
+        .neg { color: #00f2fe; font-weight: 700; }
+
+        .error-banner {
+            display: none; margin-top: 1rem; padding: 0.9rem 1.1rem;
+            border-radius: 8px; background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.35); color: #fca5a5;
+        }
+
+        footer {
+            background: #060914; border-top: 1.5px solid rgba(255, 107, 0, 0.2);
+            color: var(--text-muted); padding: 2rem; text-align: center; margin-top: 3rem;
+        }
+
+        @media (max-width: 1024px) {
+            .top-grid, .xai-charts, .factors-grid { grid-template-columns: 1fr; }
+            .kpi-grid { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 768px) {
+            .menu-toggle { display: block; }
+            .nav-menu {
+                display: none; position: absolute; top: 100%; left: 0; width: 100%;
+                background: rgba(10, 15, 29, 0.98); flex-direction: column; padding: 1.2rem;
+            }
+            .nav-menu.open { display: flex; }
+            .form-grid, .kpi-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="{% url 'userHome' %}" class="nav-logo"><i class="fas fa-cubes"></i> Stock<span>Optim</span></a>
+            <div class="menu-toggle" id="mobileMenu"><i class="fas fa-bars"></i></div>
+            <div class="nav-menu" id="navMenu">
+                <a href="{% url 'userHome' %}" class="nav-btn"><i class="fas fa-home"></i> Home</a>
+                <a href="{% url 'analytics' %}" class="nav-btn"><i class="fas fa-chart-pie"></i> Analytics &amp; XAI</a>
+                <a href="{% url 'training' %}" class="nav-btn"><i class="fas fa-chart-line"></i> Training Results</a>
+                <a href="{% url 'prediction' %}" class="nav-btn active"><i class="fas fa-cubes-stacked"></i> Run Optimization</a>
+                <a href="{% url 'prediction_history' %}" class="nav-btn"><i class="fas fa-clock-rotate-left"></i> History</a>
+                <a href="{% url 'log' %}" class="nav-btn logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="top-grid">
+            <div class="left-section">
+                <div class="left-label"><i class="fas fa-brain"></i> MLOps + Explainable AI</div>
+                <h1>Material Stock <span>Forecast &amp; XAI</span></h1>
+                <p>Predictions and local <strong>SHAP + LIME</strong> explanations run live on the Hugging Face Space (<code>LightGBM Regressor</code>) and save automatically to your engineering history for PDF reporting.</p>
+
+                <div class="status-pill">
+                    <span class="dot" id="hfDot"></span>
+                    <span id="hfStatusText">Checking Hugging Face Inference API...</span>
+                </div>
+
+                <div class="info-card">
+                    <h3><i class="fas fa-clock-rotate-left"></i> Recent Forecasts</h3>
+                    <ul class="recent-list" id="recentList">
+                        {% for item in recent_predictions %}
+                        <li class="recent-item">
+                            <span><strong>{{ item.month }}/{{ item.year }}</strong> — {{ item.predicted_demand|floatformat:1 }} Tons ({{ item.stock_status }})</span>
+                            <a href="{% url 'download_report' item.id %}"><i class="fas fa-file-pdf"></i> PDF</a>
+                        </li>
+                        {% empty %}
+                        <li class="recent-item"><span>No forecasts saved yet. Run your first optimization!</span></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+
+            <div class="form-card">
+                <div class="form-title">
+                    <h2><i class="fas fa-sliders"></i> Site &amp; Logistics Parameters</h2>
+                </div>
+
+                <form id="predictForm">
+                    {% csrf_token %}
+                    <div class="form-grid">
+                        <div class="input-group">
+                            <label for="month">Forecast Month (1-12)</label>
+                            <input type="number" id="month" min="1" max="12" value="5" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="year">Forecast Year</label>
+                            <input type="number" id="year" min="2000" max="2100" value="2026" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="market_growth">Market Growth (%)</label>
+                            <input type="number" id="market_growth" step="0.01" value="5.2" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="clients">Active Clients</label>
+                            <input type="number" id="clients" min="1" value="48" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="projects">Total Active Projects</label>
+                            <input type="number" id="projects" min="1" value="28" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="project_size">Avg Project Size (m²)</label>
+                            <input type="number" id="project_size" step="0.01" value="3500" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="production">Concrete Production (m³)</label>
+                            <input type="number" id="production" step="0.01" value="8500" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="inventory">Current Inventory Level (Tons)</label>
+                            <input type="number" id="inventory" step="0.01" value="2400" required>
+                        </div>
+                    </div>
+
+                    <button type="button" class="adv-toggle" id="toggleAdv">
+                        <i class="fas fa-gear"></i> Advanced Site &amp; Supply Chain Inputs (Weather, Delays, Fuel)
+                    </button>
+
+                    <div class="adv-panel" id="advPanel">
+                        <div class="form-grid">
+                            <div class="input-group">
+                                <label for="weather_condition">Weather Condition</label>
+                                <select id="weather_condition">
+                                    <option value="Sunny" selected>Sunny</option>
+                                    <option value="Cloudy">Cloudy</option>
+                                    <option value="Rainy">Rainy</option>
+                                </select>
+                            </div>
+                            <div class="input-group">
+                                <label for="supplier_delay">Supplier Delay (Days)</label>
+                                <input type="number" id="supplier_delay" min="0" max="30" value="2">
+                            </div>
+                            <div class="input-group">
+                                <label for="fuel_price">Fuel Price Index</label>
+                                <input type="number" id="fuel_price" step="0.1" value="100">
+                            </div>
+                            <div class="input-group">
+                                <label for="labor_availability">Labor Availability (%)</label>
+                                <input type="number" id="labor_availability" step="0.1" min="0" max="100" value="85">
+                            </div>
+                            <div class="input-group">
+                                <label for="cement_variability">Cement Variability</label>
+                                <input type="number" id="cement_variability" step="0.1" value="40">
+                            </div>
+                            <div class="input-group">
+                                <label for="aggregates_variability">Aggregates Variability</label>
+                                <input type="number" id="aggregates_variability" step="0.1" value="30">
+                            </div>
+                            <div class="input-group">
+                                <label for="delivery_time">Delivery Time (Days)</label>
+                                <input type="number" id="delivery_time" step="0.1" value="5">
+                            </div>
+                            <div class="input-group">
+                                <label for="average_price">Average Material Price</label>
+                                <input type="number" id="average_price" step="1" value="6500">
+                            </div>
+                            <div class="input-group">
+                                <label for="early_delivery">Early Delivery (%)</label>
+                                <input type="number" id="early_delivery" step="0.1" value="75">
+                            </div>
+                            <div class="input-group">
+                                <label for="delayed_delivery">Delayed Delivery (%)</label>
+                                <input type="number" id="delayed_delivery" step="0.1" value="15">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-submit" id="submitBtn">
+                        <i class="fas fa-gears"></i> Calculate Forecast &amp; Generate XAI Explanations
+                    </button>
+                    <div class="error-banner" id="errorBanner"></div>
+                </form>
+            </div>
+        </div>
+
+        <!-- LIVE RESULTS + XAI -->
+        <div class="results-wrapper" id="resultsWrapper">
+            <div class="kpi-grid">
+                <div class="kpi-card highlight">
+                    <div class="kpi-label">Predicted Material Demand</div>
+                    <div class="kpi-val" id="resDemand">--</div>
+                    <div class="kpi-sub" id="resModel">LightGBM Regressor</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Safety Stock Buffer</div>
+                    <div class="kpi-val" id="resSafety" style="color: var(--accent-cyan);">--</div>
+                    <div class="kpi-sub" id="resRiskPct">Risk-adjusted buffer</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Recommended Order Qty</div>
+                    <div class="kpi-val" id="resOrder" style="color: var(--primary-light);">--</div>
+                    <div class="kpi-sub" id="resCoverage">Inventory coverage</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-label">Inventory Status</div>
+                    <div class="kpi-val" id="resStatus" style="font-size: 1.35rem; color: var(--success);">--</div>
+                    <div class="kpi-sub" id="resSaveState">Saving to history...</div>
+                </div>
+            </div>
+
+            <div class="xai-section">
+                <div class="xai-header">
+                    <h2><i class="fas fa-microscope" style="color: var(--primary);"></i> Explainable AI (SHAP &amp; LIME)</h2>
+                    <a href="#" class="btn-pdf" id="pdfDownloadBtn" style="display: none;">
+                        <i class="fas fa-file-pdf"></i> Download PDF Optimization Report
+                    </a>
+                </div>
+
+                <div class="xai-charts">
+                    <div class="chart-box">
+                        <h3><i class="fas fa-chart-bar"></i> SHAP Local Feature Contributions</h3>
+                        <img id="shapChartImg" alt="SHAP local feature impact chart">
+                    </div>
+                    <div class="chart-box">
+                        <h3><i class="fas fa-list-check"></i> LIME Local Surrogate Explanation</h3>
+                        <img id="limeChartImg" alt="LIME local explanation chart">
+                    </div>
+                </div>
+
+                <div class="factors-grid">
+                    <div class="chart-box">
+                        <h3>Top SHAP Feature Impacts</h3>
+                        <table class="factor-table">
+                            <thead><tr><th>Feature</th><th>Input</th><th>SHAP Impact (Tons)</th></tr></thead>
+                            <tbody id="shapTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="chart-box">
+                        <h3>Top LIME Condition Rules</h3>
+                        <table class="factor-table">
+                            <thead><tr><th>Local Rule</th><th>Weight (Tons)</th></tr></thead>
+                            <tbody id="limeTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2026 StockOptim MLOps &amp; Explainable AI System.</p>
+    </footer>
+
+    <script>
+        const HF_API_URL = "{{ hf_api_url|escapejs }}";
+        const SAVE_URL = "{% url 'save_prediction' %}";
+
+        document.getElementById('mobileMenu').addEventListener('click', function () {
+            document.getElementById('navMenu').classList.toggle('open');
+        });
+
+        document.getElementById('toggleAdv').addEventListener('click', function () {
+            document.getElementById('advPanel').classList.toggle('open');
+        });
+
+        function getCsrfToken() {
+            const input = document.querySelector('[name=csrfmiddlewaretoken]');
+            return input ? input.value : '';
+        }
+
+        async function checkHfHealth() {
+            const dot = document.getElementById('hfDot');
+            const text = document.getElementById('hfStatusText');
+            try {
+                const res = await fetch(`${HF_API_URL}/health`);
+                const data = await res.json();
+                if (res.ok && data.status === 'ok') {
+                    dot.classList.add('ok');
+                    text.textContent = `HF Space Online (${data.model_name} • SHAP + LIME Ready)`;
+                } else {
+                    text.textContent = 'HF Space responded with degraded status';
+                }
+            } catch (err) {
+                dot.classList.add('err');
+                text.textContent = 'HF Space unreachable or waking up — retry in a moment';
+            }
+        }
+        checkHfHealth();
+
+        document.getElementById('predictForm').addEventListener('submit', async function (e) {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            const errBanner = document.getElementById('errorBanner');
+            errBanner.style.display = 'none';
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Running LightGBM + SHAP + LIME on Hugging Face...';
+
+            const payload = {
+                month: Number(document.getElementById('month').value),
+                year: Number(document.getElementById('year').value),
+                market_growth: Number(document.getElementById('market_growth').value),
+                clients: Number(document.getElementById('clients').value),
+                projects: Number(document.getElementById('projects').value),
+                project_size: Number(document.getElementById('project_size').value),
+                production: Number(document.getElementById('production').value),
+                inventory: Number(document.getElementById('inventory').value),
+                weather_condition: document.getElementById('weather_condition').value,
+                supplier_delay: Number(document.getElementById('supplier_delay').value),
+                fuel_price: Number(document.getElementById('fuel_price').value),
+                labor_availability: Number(document.getElementById('labor_availability').value),
+                cement_variability: Number(document.getElementById('cement_variability').value),
+                aggregates_variability: Number(document.getElementById('aggregates_variability').value),
+                delivery_time: Number(document.getElementById('delivery_time').value),
+                average_price: Number(document.getElementById('average_price').value),
+                early_delivery: Number(document.getElementById('early_delivery').value),
+                delayed_delivery: Number(document.getElementById('delayed_delivery').value),
+            };
+
+            try {
+                const hfRes = await fetch(`${HF_API_URL}/predict`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload),
+                });
+                const data = await hfRes.json();
+                if (!hfRes.ok) throw new Error(data.detail || 'HF inference error');
+
+                const sp = data.stock_plan;
+                document.getElementById('resDemand').textContent = `${Number(sp.predicted_demand).toLocaleString()} T`;
+                document.getElementById('resModel').textContent = data.model_used;
+                document.getElementById('resSafety').textContent = `${Number(sp.safety_stock_buffer).toLocaleString()} T`;
+                document.getElementById('resRiskPct').textContent = `${sp.risk_buffer_pct}% logistics buffer`;
+                document.getElementById('resOrder').textContent = `${Number(sp.recommended_order_qty).toLocaleString()} T`;
+                document.getElementById('resCoverage').textContent = `${sp.inventory_coverage_pct}% current coverage`;
+                document.getElementById('resStatus').textContent = sp.stock_status;
+
+                document.getElementById('shapChartImg').src = data.xai.shap.chart;
+                document.getElementById('limeChartImg').src = data.xai.lime.chart;
+
+                const shapBody = document.getElementById('shapTableBody');
+                shapBody.innerHTML = data.xai.shap.top_factors.map(f => {
+                    const cls = f.shap_impact >= 0 ? 'pos' : 'neg';
+                    return `<tr><td>${f.feature}</td><td>${f.value}</td><td class="${cls}">${f.shap_impact >= 0 ? '+' : ''}${f.shap_impact}</td></tr>`;
+                }).join('');
+
+                const limeBody = document.getElementById('limeTableBody');
+                limeBody.innerHTML = data.xai.lime.top_factors.map(f => {
+                    const cls = f.weight >= 0 ? 'pos' : 'neg';
+                    return `<tr><td>${f.rule}</td><td class="${cls}">${f.weight >= 0 ? '+' : ''}${f.weight}</td></tr>`;
+                }).join('');
+
+                document.getElementById('resultsWrapper').classList.add('visible');
+
+                // Persist summary in Django SQLite DB
+                const saveRes = await fetch(SAVE_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCsrfToken(),
+                    },
+                    body: JSON.stringify({
+                        month: payload.month,
+                        year: payload.year,
+                        market_growth: payload.market_growth,
+                        clients: payload.clients,
+                        projects: payload.projects,
+                        project_size: payload.project_size,
+                        production: payload.production,
+                        inventory: payload.inventory,
+                        weather_condition: payload.weather_condition,
+                        supplier_delay_days: payload.supplier_delay,
+                        fuel_price: payload.fuel_price,
+                        labor_availability: payload.labor_availability,
+                        predicted_demand: sp.predicted_demand,
+                        safety_stock_buffer: sp.safety_stock_buffer,
+                        recommended_order: sp.recommended_order_qty,
+                        stock_status: sp.stock_status,
+                        model_used: data.model_used,
+                        top_shap_factors: data.xai.shap.top_factors,
+                        top_lime_factors: data.xai.lime.top_factors,
+                    }),
+                });
+                const saved = await saveRes.json();
+                if (saveRes.ok && saved.pdf_url) {
+                    document.getElementById('resSaveState').textContent = `Saved (#${saved.id})`;
+                    const pdfBtn = document.getElementById('pdfDownloadBtn');
+                    pdfBtn.href = saved.pdf_url;
+                    pdfBtn.style.display = 'inline-flex';
+                }
+            } catch (err) {
+                errBanner.textContent = `Error: ${err.message}. Check if the Hugging Face Space is awake.`;
+                errBanner.style.display = 'block';
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-gears"></i> Calculate Forecast &amp; Generate XAI Explanations';
+            }
+        });
+    </script>
+</body>
+
+</html>
