@@ -5,6 +5,10 @@ import time
 from typing import Any, Dict, List, Optional
 
 import gradio as gr
+try:
+    import spaces
+except ImportError:
+    spaces = None
 import joblib
 import lime.lime_tabular
 import matplotlib
@@ -666,6 +670,13 @@ def train_endpoint(payload: Optional[TrainRequest] = None):
 # GRADIO INTERFACE MOUNTED AT /
 # ============================================================
 
+def _gpu_decorator(fn):
+    if spaces is not None:
+        return spaces.GPU(fn)
+    return fn
+
+
+@_gpu_decorator
 def _gradio_predict(
     month, year, market_growth, clients, projects, project_size,
     production, inventory, weather_condition, supplier_delay, fuel_price, labor_availability
