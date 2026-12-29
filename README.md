@@ -30,12 +30,12 @@ Wait ~2–3 minutes for the Space to build, then verify:
 
 ---
 
-## Step 2: Push Code to GitHub (`constructioncost95-create/construction_project`)
+## Step 2: Push Code to GitHub (`constructioncost95-create/construction_project_1`)
 
 ```bash
 git init
 git branch -M main
-git remote add origin https://github.com/constructioncost95-create/construction_project.git
+git remote add origin https://github.com/constructioncost95-create/construction_project_1.git
 git status
 git add .
 git commit -m "Convert project to split MLOps architecture with SHAP and LIME XAI"
@@ -48,8 +48,8 @@ git push -u origin main
 
 1. Open a **$ Bash** console in PythonAnywhere (account `Construction1234`) and clone/pull your GitHub repo:
    ```bash
-   git clone https://github.com/constructioncost95-create/construction_project.git
-   cd construction_project
+   git clone https://github.com/constructioncost95-create/construction_project_1.git
+   cd construction_project_1
    ```
    *(If already cloned, run `git pull origin main`.)*
 
@@ -79,18 +79,18 @@ git push -u origin main
    ```
 
 5. Configure the **Web** tab in PythonAnywhere:
-   - **Source code**: `/home/Construction1234/construction_project`
+   - **Source code**: `/home/Construction1234/construction_project_1`
    - **Python version**: `3.10`
    - **Virtualenv**: `/home/Construction1234/.virtualenvs/stockoptim-env`
    - **Static files**:
-     - URL `/static/` -> `/home/Construction1234/construction_project/staticfiles`
-     - URL `/media/` -> `/home/Construction1234/construction_project/media`
+     - URL `/static/` -> `/home/Construction1234/construction_project_1/staticfiles`
+     - URL `/media/` -> `/home/Construction1234/construction_project_1/media`
    - **WSGI configuration file** (`/var/www/construction1234_pythonanywhere_com_wsgi.py`):
      ```python
      import os
      import sys
 
-     path = '/home/Construction1234/construction_project'
+     path = '/home/Construction1234/construction_project_1'
      if path not in sys.path:
          sys.path.insert(0, path)
 
