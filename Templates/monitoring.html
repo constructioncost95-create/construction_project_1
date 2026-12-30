@@ -305,7 +305,9 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ rows: rows, include_html: true }),
                 });
-                const data = await driftRes.json();
+                const rawDrift = await driftRes.text();
+                let data;
+                try { data = JSON.parse(rawDrift); } catch (e) { throw new Error(`HF Space HTTP ${driftRes.status} (building or waking up)`); }
                 if (!driftRes.ok) throw new Error(data.detail || 'Evidently drift endpoint failed');
 
                 const driftedList = (data.drifted_columns || []).length

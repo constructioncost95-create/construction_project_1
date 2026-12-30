@@ -676,7 +676,9 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ sample_size: sampleSize, test_size: 0.2 }),
                 });
-                const data = await res.json();
+                const raw = await res.text();
+                let data;
+                try { data = JSON.parse(raw); } catch (e) { throw new Error(`HF Space HTTP ${res.status} (building or waking up)`); }
                 if (!res.ok) throw new Error(data.detail || 'Training request failed');
 
                 const rowsHtml = data.results.map(r => `

@@ -497,12 +497,21 @@
             return input ? input.value : '';
         }
 
+        async function safeParseJson(res) {
+            const text = await res.text();
+            try {
+                return JSON.parse(text);
+            } catch (e) {
+                throw new Error(`HF Space returned HTTP ${res.status} (building or waking up). Try again in ~1 minute.`);
+            }
+        }
+
         async function checkHfHealth() {
             const dot = document.getElementById('hfDot');
             const text = document.getElementById('hfStatusText');
             try {
                 const res = await fetch(`${HF_API_URL}/health`);
-                const data = await res.json();
+                const data = await safeParseJson(res);
                 if (res.ok && data.status === 'ok') {
                     dot.classList.add('ok');
                     text.textContent = `HF Space Online (${data.model_name} • SHAP + LIME Ready)`;
@@ -552,7 +561,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload),
                 });
-                const data = await hfRes.json();
+                const data = await safeParseJson(hfRes);
                 const latencyMs = Math.round((performance.now() - t0) * 10) / 10;
                 if (!hfRes.ok) throw new Error(data.detail || 'HF inference error');
 
