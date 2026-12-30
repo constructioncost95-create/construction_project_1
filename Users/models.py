@@ -57,6 +57,7 @@ class PredictionHistory(models.Model):
     recommended_order = models.FloatField(default=0.0)
     stock_status = models.CharField(max_length=50, default='Optimal Stock')
     model_used = models.CharField(max_length=100, default='LightGBM Regressor')
+    model_version = models.CharField(max_length=50, default='v1.0.0')
     top_shap_factors = models.JSONField(default=list, blank=True)
     top_lime_factors = models.JSONField(default=list, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -66,3 +67,28 @@ class PredictionHistory(models.Model):
 
     def __str__(self):
         return f"{self.user.loginid} | {self.month}/{self.year} -> {self.predicted_demand:.2f} Tons"
+
+
+class InferenceLog(models.Model):
+    """Lightweight inference telemetry log used for pure-Python PSI/Z-shift & Evidently drift."""
+
+    user = models.ForeignKey(
+        userRegisteredTable,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='inference_logs',
+    )
+    model_version = models.CharField(max_length=50, default='v1.0.0')
+    predicted_demand = models.FloatField(default=0.0)
+    latency_ms = models.FloatField(default=0.0)
+    status = models.CharField(max_length=20, default='ok')
+    stock_status = models.CharField(max_length=50, default='Optimal Stock')
+    features = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.model_version} | {self.status} | {self.latency_ms:.1f} ms"

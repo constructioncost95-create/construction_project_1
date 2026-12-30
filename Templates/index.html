@@ -862,7 +862,8 @@
             <div class="nav-menu" id="navMenu">
                 <a href="/" class="nav-btn active">Home</a>
                 <a href="#features" class="nav-btn">Features</a>
-                <a href="#about" class="nav-btn">About</a>
+                <a href="{% url 'pipeline_status' %}" class="nav-btn">Pipeline</a>
+                <a href="{% url 'monitoring_dashboard' %}" class="nav-btn">Monitoring</a>
                 <a href="userLoginForm" class="nav-btn">User Login</a>
                 <a href="adminLoginForm" class="nav-btn">Admin Login</a>
                 <a href="userRegisterForm" class="nav-btn register">Register</a>
@@ -904,6 +905,8 @@
 
             <div class="hero-btns fade-in delay-3">
                 <a href="userLoginForm" class="btn btn-primary"><i class="fas fa-sign-in-alt"></i> User Login</a>
+                <a href="{% url 'pipeline_status' %}" class="btn btn-secondary"><i class="fas fa-diagram-project"></i> Live Pipeline</a>
+                <a href="{% url 'monitoring_dashboard' %}" class="btn btn-secondary"><i class="fas fa-heart-pulse"></i> Monitoring</a>
                 <a href="adminLoginForm" class="btn btn-secondary"><i class="fas fa-shield-alt"></i> Admin Panel</a>
                 <a href="userRegisterForm" class="btn btn-secondary"><i class="fas fa-user-plus"></i> Get Started</a>
             </div>

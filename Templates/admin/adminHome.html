@@ -397,6 +397,8 @@
             <div class="nav-menu" id="navMenu">
                 <a href="adminHome" class="nav-btn active"><i class="fas fa-chart-line"></i> Dashboard</a>
                 <a href="userList"  class="nav-btn"><i class="fas fa-users-cog"></i> User Management</a>
+                <a href="{% url 'pipeline_status' %}" class="nav-btn"><i class="fas fa-diagram-project"></i> Pipeline</a>
+                <a href="{% url 'monitoring_dashboard' %}" class="nav-btn"><i class="fas fa-heart-pulse"></i> Monitoring</a>
                 <a href="log"       class="nav-btn logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
             </div>
         </div>

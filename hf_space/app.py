@@ -1,8 +1,12 @@
 import base64
 import io
+import json
 import os
+import tempfile
 import time
 from typing import Any, Dict, List, Optional
+
+os.environ.setdefault("GRADIO_SSR_MODE", "False")
 
 import gradio as gr
 try:
@@ -146,6 +150,19 @@ def load_or_train_model(df_full: pd.DataFrame):
     return fallback, "LightGBM Regressor (Live Fitted)"
 
 
+def load_metadata() -> Dict[str, Any]:
+    meta_path = _resolve_path("metadata.json")
+    if meta_path:
+        try:
+            with open(meta_path, "r", encoding="utf-8") as handle:
+                return json.load(handle)
+        except Exception as exc:
+            print(f"[WARN] Could not read {meta_path}: {exc}")
+    return {}
+
+
+metadata_info = load_metadata()
+model_version = str(metadata_info.get("model_version", "v1.0.0"))
 df_dataset = load_dataset()
 df_background = load_background()
 X_background = df_background[FEATURE_COLUMNS].copy()
@@ -194,6 +211,12 @@ class PredictRequest(BaseModel):
 class TrainRequest(BaseModel):
     sample_size: int = Field(3000, ge=500, le=15000)
     test_size: float = Field(0.2, ge=0.1, le=0.4)
+
+
+class DriftReportRequest(BaseModel):
+    rows: List[Dict[str, Any]] = Field(..., min_length=2)
+    include_html: bool = Field(True)
+    drift_share: float = Field(0.5, gt=0.0, le=1.0)
 
 
 def _encode_weather(val: str | int) -> int:
@@ -396,6 +419,7 @@ def _run_prediction_pipeline(payload: PredictRequest) -> Dict[str, Any]:
     return {
         "status": "ok",
         "model_used": model_label,
+        "model_version": model_version,
         "inputs": {
             **payload.model_dump(),
             "weather_label": WEATHER_LABELS.get(weather_code, "Sunny"),
@@ -608,6 +632,125 @@ def _run_benchmark_training(sample_size: int = 3000, test_size: float = 0.2) -> 
     }
 
 
+def _extract_evidently_summary(report_dict: Dict[str, Any]) -> Dict[str, Any]:
+    """Parse Evidently 0.7+ or 0.4-0.6 report dictionary into a uniform drift summary."""
+    dataset_drift = False
+    drift_share = 0.0
+    drifted_columns: List[str] = []
+    total_columns = len(FEATURE_COLUMNS)
+    feature_drifts: List[Dict[str, Any]] = []
+
+    metrics_list = report_dict.get("metrics", [])
+    for entry in metrics_list:
+        metric_id = str(entry.get("metric_id") or entry.get("metric") or "")
+        value = entry.get("value") if "value" in entry else entry.get("result", {})
+
+        if "DriftedColumnsCount" in metric_id and isinstance(value, dict):
+            drift_share = float(value.get("share", 0.0))
+            count = int(value.get("count", 0))
+            dataset_drift = drift_share >= 0.5 or count > (total_columns / 2)
+        elif "ValueDrift" in metric_id and isinstance(value, dict):
+            col_name = str(entry.get("config", {}).get("column") or value.get("column_name") or "")
+            if col_name:
+                drifted = bool(value.get("drift_detected", False))
+                p_val = value.get("value")
+                if drifted and col_name not in drifted_columns:
+                    drifted_columns.append(col_name)
+                feature_drifts.append(
+                    {
+                        "feature": col_name,
+                        "drift_detected": drifted,
+                        "stat_value": round(float(p_val), 6) if isinstance(p_val, (int, float)) else None,
+                    }
+                )
+        elif isinstance(value, dict) and "drift_by_columns" in value:
+            dataset_drift = bool(value.get("dataset_drift", dataset_drift))
+            total_columns = int(value.get("number_of_columns", total_columns))
+            drift_share = float(value.get("share_of_drifted_columns", drift_share))
+            for col_name, col_info in value.get("drift_by_columns", {}).items():
+                drifted = bool(col_info.get("drift_detected", False))
+                if drifted and col_name not in drifted_columns:
+                    drifted_columns.append(col_name)
+                feature_drifts.append(
+                    {
+                        "feature": col_name,
+                        "drift_detected": drifted,
+                        "stat_value": round(float(col_info.get("drift_score", 0.0)), 6)
+                        if isinstance(col_info.get("drift_score"), (int, float))
+                        else None,
+                    }
+                )
+
+    return {
+        "dataset_drift": dataset_drift,
+        "drift_share": round(drift_share, 4),
+        "drifted_count": len(drifted_columns),
+        "total_columns": total_columns,
+        "drifted_columns": drifted_columns,
+        "feature_drifts": feature_drifts,
+    }
+
+
+def _run_evidently_drift_report(
+    rows: List[Dict[str, Any]],
+    include_html: bool = True,
+    drift_share: float = 0.5,
+) -> Dict[str, Any]:
+    """Run Evidently AI DataDriftPreset comparing live inference rows against baseline."""
+    try:
+        from evidently import Report
+        from evidently.presets import DataDriftPreset
+    except ImportError:
+        from evidently.report import Report  # type: ignore
+        from evidently.metric_preset import DataDriftPreset  # type: ignore
+
+    cur_df = pd.DataFrame(rows)
+    for col in FEATURE_COLUMNS:
+        if col not in cur_df.columns:
+            cur_df[col] = float(X_background[col].median())
+        elif col == "Weather_Condition":
+            cur_df[col] = cur_df[col].apply(_encode_weather).astype(float)
+        else:
+            cur_df[col] = pd.to_numeric(cur_df[col], errors="coerce").fillna(float(X_background[col].median()))
+
+    cur_df = cur_df[FEATURE_COLUMNS].astype(float)
+    ref_df = X_background[FEATURE_COLUMNS].astype(float)
+
+    report = Report([DataDriftPreset(drift_share=drift_share)])
+    snapshot = report.run(reference_data=ref_df, current_data=cur_df)
+    target = snapshot if snapshot is not None else report
+
+    if hasattr(target, "dict"):
+        report_dict = target.dict()
+    elif hasattr(target, "as_dict"):
+        report_dict = target.as_dict()
+    else:
+        report_dict = json.loads(target.json())
+
+    summary = _extract_evidently_summary(report_dict)
+
+    html_report = None
+    if include_html:
+        with tempfile.NamedTemporaryFile(suffix=".html", delete=False) as tmp:
+            tmp_path = tmp.name
+        try:
+            target.save_html(tmp_path)
+            with open(tmp_path, "r", encoding="utf-8") as handle:
+                html_report = handle.read()
+        finally:
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
+
+    return {
+        "status": "ok",
+        "model_version": model_version,
+        "reference_rows": int(len(ref_df)),
+        "current_rows": int(len(cur_df)),
+        **summary,
+        "html_report": html_report,
+    }
+
+
 # ============================================================
 # FASTAPI APP + CORS
 # ============================================================
@@ -634,7 +777,9 @@ def health():
         "service": "hf-space-mlops",
         "model_loaded": model is not None,
         "model_name": model_label,
+        "model_version": model_version,
         "xai_engines": ["SHAP", "LIME"],
+        "monitoring_engine": "Evidently AI",
         "shap_mode": shap_mode,
         "dataset_rows": int(len(df_dataset)),
         "feature_count": len(FEATURE_COLUMNS),
@@ -662,6 +807,18 @@ def train_endpoint(payload: Optional[TrainRequest] = None):
     req = payload or TrainRequest()
     try:
         return _run_benchmark_training(sample_size=req.sample_size, test_size=req.test_size)
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+@api.post("/drift_report")
+def drift_report_endpoint(payload: DriftReportRequest):
+    try:
+        return _run_evidently_drift_report(
+            rows=payload.rows,
+            include_html=payload.include_html,
+            drift_share=payload.drift_share,
+        )
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc))
 
@@ -746,13 +903,17 @@ with gr.Blocks(title="StockOptim MLOps & Explainable AI") as demo:
 
     with gr.Tab("API Reference"):
         gr.Markdown(
-            "- `GET /health` — Readiness check\n"
+            "- `GET /health` — Readiness & model version check\n"
             "- `POST /predict` — Returns demand forecast, reorder plan, SHAP chart & LIME chart\n"
             "- `GET /analytics` — Dataset summary, global SHAP importance, correlation & trend charts\n"
-            "- `POST /train` — Live multi-model benchmark comparison"
+            "- `POST /train` — Live multi-model benchmark comparison\n"
+            "- `POST /drift_report` — Evidently AI data drift report (HTML + JSON)"
         )
 
-app = gr.mount_gradio_app(api, demo, path="/")
+try:
+    app = gr.mount_gradio_app(api, demo, path="/", ssr_mode=False)
+except TypeError:
+    app = gr.mount_gradio_app(api, demo, path="/")
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 7860))

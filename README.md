@@ -1,36 +1,72 @@
-# Construction Material Stock Optimization with Explainable AI (MLOps Ready)
+# Construction Material Stock Optimization with Explainable AI (Production MLOps)
 
-Split-architecture construction inventory forecasting & procurement decision-support application:
-- **Hugging Face Gradio + FastAPI Space (`hf_space/`)** — runs the **LightGBM Regressor** demand forecasting model, **SHAP** and **LIME** Explainable AI (XAI) plots, dataset analytics, and live 6-model benchmarking (`Random Forest`, `XGBoost`, `LightGBM`, `CatBoost`, `Gradient Boosting`, `Extra Trees`).
-- **Lightweight Django Web App on PythonAnywhere** — serves the StockOptim UI, engineer authentication & admin approval, prediction history (`db.sqlite3`), PDF optimization & XAI reports (`reportlab`), and `/health/` monitoring using only 3 lightweight packages (`Django`, `python-dotenv`, `reportlab`) well under PythonAnywhere's 512 MB free disk quota.
+End-to-end MLOps construction inventory forecasting & procurement decision-support application built with **Django + Explainable AI (SHAP & LIME) + MLflow + GitHub Actions CI/CD + Hugging Face Spaces + Evidently AI Monitoring**:
+
+- **Training, Validation & MLflow Pipeline (`train.py`)** — validates dataset schema/nulls/domain ranges, benchmarks models, enforces an R² quality gate (`--min-r2`), generates baseline histograms in [`hf_space/metadata.json`](hf_space/metadata.json) & [`media/metadata.json`](media/metadata.json), and logs runs + model registry artifacts to MLflow (`sqlite:///mlflow.db`).
+- **Hugging Face Gradio + FastAPI Space (`hf_space/`)** — serves `/health`, `/predict` (LightGBM + SHAP + LIME), `/analytics`, `/train` (live 6-model benchmark), and `/drift_report` (**Evidently AI** HTML + JSON drift report) at `https://akhya-construction-cost.hf.space`.
+- **Lightweight Django Web App on PythonAnywhere** — serves the StockOptim UI, engineer registration (`make_password()`), prediction history (`db.sqlite3`), PDF optimization & XAI reports (`reportlab`), `/health/`, `/pipeline/` (live 5-stage MLOps status), and `/monitoring/` (pure-Python PSI & Z-score drift + Evidently AI iframe) using only 3 lightweight packages (`Django`, `python-dotenv`, `reportlab`).
 
 ---
 
 ## Architecture Overview
 
-1. **Hugging Face Space (`Akhya/construction_cost`)** — hosts [`hf_space/app.py`](hf_space/app.py), `best_material_stock_model.pkl`, `background_200.csv`, `processed_dataset.csv`, and `training_metrics.csv`. Exposes CORS-enabled JSON endpoints (`/health`, `/predict`, `/analytics`, `/train`) alongside a Gradio interface at `https://akhya-construction-cost.hf.space`.
-2. **Browser `fetch()` + Django History** — on the Prediction, Analytics & XAI, and Training pages, the browser calls the Hugging Face Space API directly (bypassing PythonAnywhere's free-tier outbound allowlist and keeping heavy ML packages off PythonAnywhere), renders demand forecasts, safety stock buffers, and base64 **SHAP / LIME** charts, and POSTs the summary to Django (`/save_prediction/`) to store history and generate downloadable PDF reports (`/report/<id>/`).
-3. **GitHub CI/CD ([`.github/workflows/ci_cd.yml`](.github/workflows/ci_cd.yml))** — runs Django system checks and tests on push/PR to `main` and optionally reloads PythonAnywhere via `PA_USERNAME` / `PA_API_TOKEN` secrets.
+```text
+DATASET (media/processed_dataset.csv or hf_space/background_200.csv)
+        │
+        ▼
+Data Validation & Training (train.py + baseline histograms + min-R2 gate)
+        │
+        ▼
+MLflow Tracking & Registry (sqlite:///mlflow.db + metadata.json)
+        │
+        ▼
+GitHub Actions CI/CD (.github/workflows/ci_cd.yml)
+  ├── django-tests (manage.py check + migrate + test)
+  ├── ml-quality-gate (train.py + MLflow + R2 gate)
+  ├── deploy-huggingface (push hf_space/ + release tag)
+  └── deploy-pythonanywhere (git pull + migrate + reload)
+        │
+        ├───────────────────────────────┐
+        ▼                               ▼
+PythonAnywhere (Lightweight Django)   Hugging Face Space (Gradio + FastAPI)
+- Auth, History, PDF Reports          - /health, /predict, /analytics, /train
+- /pipeline/ & /monitoring/           - SHAP & LIME XAI plots (base64 PNG)
+- Pure-Python PSI & Z-shift Drift     - /drift_report (Evidently AI HTML + JSON)
+```
 
 ---
 
-## Step 1: Push the Inference & XAI Space to Hugging Face (`Akhya/construction_cost`)
+## Step 1: Validate, Train & Version Locally
 
-From your local machine (with `huggingface_hub` and `python-dotenv` installed):
+```bash
+pip install mlflow numpy "pandas>=2.2.0,<3.0" scikit-learn lightgbm joblib
+python train.py --version v1.0.0 --min-r2 0.90
+```
+
+Inspect MLflow runs locally:
+```bash
+mlflow ui --backend-store-uri sqlite:///mlflow.db
+```
+
+---
+
+## Step 2: Push the Inference, XAI & Drift Space to Hugging Face (`Akhya/construction_cost`)
 
 ```bash
 pip install huggingface_hub python-dotenv
 python scripts/push_to_hf.py --repo-id Akhya/construction_cost --token hf_YOUR_WRITE_TOKEN
 ```
 
-This uploads [`hf_space/README.md`](hf_space/README.md) (`sdk: gradio`, `app_file: app.py`), [`hf_space/requirements.txt`](hf_space/requirements.txt), [`hf_space/app.py`](hf_space/app.py), [`hf_space/background_200.csv`](hf_space/background_200.csv), `media/best_material_stock_model.pkl`, `media/processed_dataset.csv`, and `media/training_metrics.csv`.
+This uploads [`hf_space/README.md`](hf_space/README.md), [`hf_space/requirements.txt`](hf_space/requirements.txt), [`hf_space/app.py`](hf_space/app.py), [`hf_space/background_200.csv`](hf_space/background_200.csv), [`hf_space/metadata.json`](hf_space/metadata.json), `media/best_material_stock_model.pkl`, `media/processed_dataset.csv`, and `media/training_metrics.csv`, and tags the Space release (e.g. `v1.0.0`).
 
 Wait ~2–3 minutes for the Space to build, then verify:
-`https://akhya-construction-cost.hf.space/health`
+- `https://akhya-construction-cost.hf.space/health`
+- `POST https://akhya-construction-cost.hf.space/predict`
+- `POST https://akhya-construction-cost.hf.space/drift_report`
 
 ---
 
-## Step 2: Push Code to GitHub (`constructioncost95-create/construction_project_1`)
+## Step 3: Push Code to GitHub & Configure CI/CD (`constructioncost95-create/construction_project_1`)
 
 ```bash
 git init
@@ -38,27 +74,35 @@ git branch -M main
 git remote add origin https://github.com/constructioncost95-create/construction_project_1.git
 git status
 git add .
-git commit -m "Convert project to split MLOps architecture with SHAP and LIME XAI"
+git commit -m "Implement full MLOps pipeline with MLflow, /pipeline/, /monitoring/, and Evidently AI"
 git push -u origin main
 ```
 
+In GitHub **Settings -> Secrets and variables -> Actions**:
+- **Secrets:**
+  - `HF_TOKEN` = Hugging Face Write token
+  - `PA_API_TOKEN` = PythonAnywhere API token
+  - `PA_USERNAME` = `Construction1234` *(or set as Variable)*
+- **Variables:**
+  - `HF_REPO_ID` = `Akhya/construction_cost`
+  - `PA_USERNAME` = `Construction1234`
+  - `PA_DOMAIN` = `construction1234.pythonanywhere.com`
+  - `PA_CONSOLE_ID` = PythonAnywhere Bash console ID *(optional, for auto `git pull` + `migrate`)*
+
 ---
 
-## Step 3: Deploy Lightweight Django on PythonAnywhere (`Construction1234`)
+## Step 4: Deploy Lightweight Django on PythonAnywhere (`Construction1234`)
 
-1. Open a **$ Bash** console in PythonAnywhere (account `Construction1234`) and clone/pull your GitHub repo:
+1. Open a **$ Bash** console in PythonAnywhere and clone/pull your GitHub repo:
    ```bash
    git clone https://github.com/constructioncost95-create/construction_project_1.git
    cd construction_project_1
    ```
-   *(If already cloned, run `git pull origin main`.)*
-
 2. Create a clean virtual environment and install the 3 lightweight dependencies:
    ```bash
    mkvirtualenv stockoptim-env --python=/usr/bin/python3.10
    pip install --no-cache-dir -r requirements.txt
    ```
-
 3. Create `.env` from [`.env.example`](.env.example):
    ```bash
    SECRET=$(python -c "import secrets; print(secrets.token_urlsafe(50))")
@@ -68,42 +112,19 @@ git push -u origin main
    DJANGO_ALLOWED_HOSTS=construction1234.pythonanywhere.com
    DJANGO_CSRF_TRUSTED_ORIGINS=https://construction1234.pythonanywhere.com
    HF_API_URL=https://akhya-construction-cost.hf.space
+   GITHUB_REPO=constructioncost95-create/construction_project_1
    EOF
    ```
-
-4. Initialize the database, admin user, and static files:
+4. Initialize database, superuser, and static files:
    ```bash
    python manage.py migrate
    ADMIN_PASSWORD="YourStrongAdminPassword" python create_admin.py
    python manage.py collectstatic --noinput
    ```
-
-5. Configure the **Web** tab in PythonAnywhere:
-   - **Source code**: `/home/Construction1234/construction_project_1`
-   - **Python version**: `3.10`
-   - **Virtualenv**: `/home/Construction1234/.virtualenvs/stockoptim-env`
-   - **Static files**:
-     - URL `/static/` -> `/home/Construction1234/construction_project_1/staticfiles`
-     - URL `/media/` -> `/home/Construction1234/construction_project_1/media`
-   - **WSGI configuration file** (`/var/www/construction1234_pythonanywhere_com_wsgi.py`):
-     ```python
-     import os
-     import sys
-
-     path = '/home/Construction1234/construction_project_1'
-     if path not in sys.path:
-         sys.path.insert(0, path)
-
-     os.environ['DJANGO_SETTINGS_MODULE'] = 'Predictive_Model_to_Optimize_Material_Stock.settings'
-
-     from django.core.wsgi import get_wsgi_application
-     application = get_wsgi_application()
-     ```
-   - Click **Reload**.
-
-6. **Configure UptimeRobot Monitoring**:
-   - Monitor 1 (PythonAnywhere): `https://construction1234.pythonanywhere.com/health/` (every **5 minutes**).
-   - Monitor 2 (Hugging Face Space): `https://akhya-construction-cost.hf.space/health` (every **5 minutes**, so the HF Space never goes to sleep).
+5. Reload the **Web** app in PythonAnywhere and verify:
+   - `https://construction1234.pythonanywhere.com/health/`
+   - `https://construction1234.pythonanywhere.com/pipeline/`
+   - `https://construction1234.pythonanywhere.com/monitoring/`
 
 ---
 
@@ -116,4 +137,4 @@ ADMIN_PASSWORD="LocalAdminPassword123!" python create_admin.py
 python manage.py runserver
 ```
 
-Open `http://127.0.0.1:8000/`.
+Open `http://127.0.0.1:8000/`, `/pipeline/`, and `/monitoring/`.

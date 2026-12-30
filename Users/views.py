@@ -6,13 +6,15 @@ from html import escape
 
 from django.conf import settings
 from django.contrib import messages
-from django.core.exceptions import ValidationError
+from django.contrib.auth.hashers import check_password, identify_hasher
 from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_POST
 
-from .models import PredictionHistory, userRegisteredTable
+from .forms import UserRegistrationForm
+from .models import InferenceLog, PredictionHistory, userRegisteredTable
+from .monitoring import build_monitoring_snapshot, load_baseline_metadata
 
 
 def _current_user(request):
@@ -24,35 +26,32 @@ def _current_user(request):
 
 def userRegisterCheck(request):
     if request.method == "POST":
-        name = request.POST.get("name")
-        email = request.POST.get("email")
-        username = request.POST.get("loginId")
-        mobile = request.POST.get("mobile")
-        password = request.POST.get("password")
+        post_data = request.POST.copy()
+        if not post_data.get("loginid") and post_data.get("loginId"):
+            post_data["loginid"] = post_data.get("loginId")
 
-        user = userRegisteredTable(
-            name=name,
-            email=email,
-            loginid=username,
-            mobile=mobile,
-            password=password,
-        )
-
-        try:
-            user.full_clean()
-            user.save()
+        form = UserRegistrationForm(post_data)
+        if form.is_valid():
+            form.save()
             messages.success(request, 'Registration successful! Please wait for admin approval.')
             return render(request, "userRegisterForm.html")
-        except ValidationError as ve:
-            error_messages = []
-            for field, errors in ve.message_dict.items():
-                for error in errors:
-                    error_messages.append(f"{field.capitalize()}: {error}")
-            return render(request, "userRegisterForm.html", {"messages": error_messages})
-        except Exception as e:
-            return render(request, "userRegisterForm.html", {"messages": [str(e)]})
+
+        error_messages = []
+        for field, errors in form.errors.items():
+            for error in errors:
+                error_messages.append(f"{field.capitalize()}: {error}")
+        return render(request, "userRegisterForm.html", {"messages": error_messages})
 
     return render(request, "userRegisterForm.html")
+
+
+def _verify_user_password(raw_password: str, stored_password: str) -> bool:
+    """Verify hashed password with fallback for legacy/test unhashed rows."""
+    try:
+        identify_hasher(stored_password)
+        return check_password(raw_password, stored_password)
+    except ValueError:
+        return raw_password == stored_password
 
 
 def userLoginCheck(request):
@@ -61,7 +60,9 @@ def userLoginCheck(request):
         password = request.POST.get('password', '')
 
         try:
-            user = userRegisteredTable.objects.get(loginid=username, password=password)
+            user = userRegisteredTable.objects.get(loginid=username)
+            if not _verify_user_password(password, user.password):
+                raise userRegisteredTable.DoesNotExist
             if user.status == 'Active':
                 request.session['id'] = user.id
                 request.session['name'] = user.name
@@ -182,9 +183,36 @@ def prediction(request):
     })
 
 
+WEATHER_ENCODE = {'cloudy': 0.0, 'rainy': 1.0, 'sunny': 2.0, '0': 0.0, '1': 1.0, '2': 2.0}
+
+
+def _extract_feature_vector(data: dict) -> dict:
+    weather_raw = str(data.get('weather_condition', 'Sunny')).strip().lower()
+    return {
+        'Month': float(data['month']),
+        'Year': float(data['year']),
+        'Market_Growth_Percentage': float(data['market_growth']),
+        'Cement_Variability': float(data.get('cement_variability', 40.0)),
+        'Aggregates_Variability': float(data.get('aggregates_variability', 30.0)),
+        'Number_of_Clients': float(data['clients']),
+        'Total_Projects': float(data['projects']),
+        'Average_Project_Size': float(data['project_size']),
+        'Delivery_Time': float(data.get('delivery_time', 5.0)),
+        'Average_Price': float(data.get('average_price', 6500.0)),
+        'Early_Delivery_Percentage': float(data.get('early_delivery', 75.0)),
+        'Delayed_Delivery_Percentage': float(data.get('delayed_delivery', 15.0)),
+        'Weather_Condition': WEATHER_ENCODE.get(weather_raw, 2.0),
+        'Fuel_Price': float(data.get('fuel_price', 100.0)),
+        'Supplier_Delay_Days': float(data.get('supplier_delay_days', 2)),
+        'Labor_Availability': float(data.get('labor_availability', 85.0)),
+        'Inventory_Level': float(data['inventory']),
+        'Concrete_Production': float(data['production']),
+    }
+
+
 @require_POST
 def save_prediction(request):
-    """Persist prediction + XAI summary sent from browser after HF Space inference."""
+    """Persist prediction + XAI summary and InferenceLog telemetry from browser HF Space inference."""
     user = _current_user(request)
     if not user:
         return JsonResponse({'error': 'Authentication required.'}, status=401)
@@ -195,6 +223,10 @@ def save_prediction(request):
         return JsonResponse({'error': 'Invalid JSON payload.'}, status=400)
 
     try:
+        model_version = str(data.get('model_version') or load_baseline_metadata().get('model_version', 'v1.0.0'))
+        latency_ms = float(data.get('latency_ms', 0.0))
+        feature_vector = _extract_feature_vector(data)
+
         record = PredictionHistory.objects.create(
             user=user,
             month=int(data['month']),
@@ -214,8 +246,19 @@ def save_prediction(request):
             recommended_order=float(data.get('recommended_order', 0.0)),
             stock_status=str(data.get('stock_status', 'Optimal Stock')),
             model_used=str(data.get('model_used', 'LightGBM Regressor')),
+            model_version=model_version,
             top_shap_factors=data.get('top_shap_factors', [])[:8],
             top_lime_factors=data.get('top_lime_factors', [])[:8],
+        )
+
+        InferenceLog.objects.create(
+            user=user,
+            model_version=model_version,
+            predicted_demand=record.predicted_demand,
+            latency_ms=latency_ms,
+            status='ok',
+            stock_status=record.stock_status,
+            features=feature_vector,
         )
     except (KeyError, TypeError, ValueError) as exc:
         return JsonResponse({'error': f'Missing or invalid field: {exc}'}, status=400)
@@ -223,9 +266,34 @@ def save_prediction(request):
     return JsonResponse({
         'status': 'saved',
         'id': record.id,
+        'model_version': record.model_version,
         'created_at': record.created_at.strftime('%Y-%m-%d %H:%M UTC'),
         'pdf_url': reverse('download_report', args=[record.id]),
     })
+
+
+def pipeline_status(request):
+    """Live MLOps pipeline status view (data validation, MLflow, HF Space, CI/CD, monitoring)."""
+    metadata = load_baseline_metadata()
+    return render(request, 'pipeline.html', {
+        'hf_api_url': settings.HF_API_URL,
+        'github_repo': settings.GITHUB_REPO,
+        'metadata': metadata,
+    })
+
+
+def monitoring_dashboard(request):
+    """Model monitoring & drift dashboard (pure-Python PSI/Z-shift + Evidently AI trigger)."""
+    snapshot = build_monitoring_snapshot()
+    return render(request, 'monitoring.html', {
+        'hf_api_url': settings.HF_API_URL,
+        'snapshot': snapshot,
+    })
+
+
+def monitoring_api(request):
+    """JSON monitoring endpoint consumed by /pipeline/ and /monitoring/."""
+    return JsonResponse(build_monitoring_snapshot())
 
 
 def prediction_history(request):

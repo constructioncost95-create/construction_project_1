@@ -9,6 +9,9 @@ from Users import views as uv
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('health/', mv.health, name='health'),
+    path('pipeline/', uv.pipeline_status, name='pipeline_status'),
+    path('monitoring/', uv.monitoring_dashboard, name='monitoring_dashboard'),
+    path('monitoring/api/', uv.monitoring_api, name='monitoring_api'),
     path('', mv.index, name='index'),
     path('adminLoginForm', mv.adminLoginForm, name='adminLoginForm'),
     path('userLoginForm', mv.userLoginForm, name='userLoginForm'),

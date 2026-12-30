@@ -1,0 +1,340 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="MLOps Drift Monitoring & Evidently AI Reports - StockOptim AI.">
+    <title>Model Monitoring &amp; Drift | StockOptim</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #ff6b00;
+            --primary-light: #ff9d5c;
+            --bg-dark: #0a0f1d;
+            --bg-card: rgba(18, 24, 43, 0.85);
+            --border-color: rgba(255, 107, 0, 0.18);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --accent-cyan: #00f2fe;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-dark);
+            background-image:
+                linear-gradient(var(--border-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border-color) 1px, transparent 1px);
+            background-size: 45px 45px;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .navbar {
+            position: fixed; top: 0; width: 100%; z-index: 999;
+            background: rgba(10, 15, 29, 0.95);
+            backdrop-filter: blur(16px);
+            border-bottom: 1.5px solid rgba(255, 107, 0, 0.2);
+            padding: 1rem 0;
+        }
+        .nav-container {
+            max-width: 1400px; margin: 0 auto; padding: 0 2rem;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .nav-logo {
+            display: flex; align-items: center; gap: 0.6rem;
+            text-decoration: none; font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.5rem; font-weight: 700; color: var(--text-main);
+        }
+        .nav-logo i, .nav-logo span { color: var(--primary); }
+        .nav-menu { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+        .nav-btn {
+            display: flex; align-items: center; gap: 0.45rem;
+            text-decoration: none; color: var(--text-muted); font-weight: 500;
+            font-size: 0.9rem; padding: 0.55rem 1rem; border-radius: 8px;
+            border: 1px solid transparent; transition: all 0.25s ease;
+        }
+        .nav-btn:hover, .nav-btn.active {
+            color: var(--primary-light); border-color: rgba(255, 107, 0, 0.3);
+            background: rgba(255, 107, 0, 0.06);
+        }
+        .container { max-width: 1380px; width: 100%; margin: 0 auto; padding: 7.5rem 2rem 4rem; flex: 1; }
+        .page-header {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem;
+        }
+        .page-header h1 { font-family: 'Space Grotesk', sans-serif; font-size: 2.3rem; }
+        .page-header h1 span { color: var(--primary-light); }
+        .page-header p { color: var(--text-muted); margin-top: 0.35rem; }
+
+        .kpi-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 1.2rem; margin-bottom: 2rem;
+        }
+        .kpi-card {
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 14px; padding: 1.35rem;
+        }
+        .kpi-label { font-size: 0.76rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.35rem; }
+        .kpi-val { font-family: 'Space Grotesk', sans-serif; font-size: 1.75rem; font-weight: 700; color: var(--primary-light); }
+        .kpi-sub { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem; }
+
+        .panel-card {
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 16px; padding: 1.6rem; margin-bottom: 1.8rem; overflow-x: auto;
+        }
+        .panel-head {
+            display: flex; justify-content: space-between; align-items: center;
+            flex-wrap: wrap; gap: 1rem; margin-bottom: 1.1rem;
+        }
+        .panel-head h2 {
+            font-family: 'Space Grotesk', sans-serif; font-size: 1.28rem;
+            display: flex; align-items: center; gap: 0.55rem;
+        }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th {
+            padding: 0.8rem; font-size: 0.78rem; text-transform: uppercase;
+            color: var(--primary-light); border-bottom: 1px solid var(--border-color);
+        }
+        td { padding: 0.8rem; font-size: 0.88rem; border-bottom: 1px solid rgba(255,255,255,0.06); }
+        .pill {
+            font-size: 0.74rem; font-weight: 700; padding: 0.25rem 0.65rem;
+            border-radius: 999px; display: inline-block;
+        }
+        .pill-ok { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+        .pill-warn { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+        .pill-err { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+
+        .btn-evidently {
+            padding: 0.72rem 1.35rem; border: none; border-radius: 8px;
+            background: linear-gradient(135deg, #ff6b00, #cc5200); color: #fff;
+            font-family: 'Outfit', sans-serif; font-weight: 700; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 0.5rem;
+        }
+        .btn-evidently:disabled { opacity: 0.6; cursor: wait; }
+        .evidently-summary {
+            display: none; margin-bottom: 1rem; padding: 1rem; border-radius: 10px;
+            background: rgba(10, 15, 29, 0.7); border: 1px solid rgba(0, 242, 254, 0.25);
+        }
+        iframe#evidentlyFrame {
+            width: 100%; height: 680px; border: 1px solid var(--border-color);
+            border-radius: 12px; background: #ffffff; display: none;
+        }
+        footer {
+            background: #060914; border-top: 1.5px solid rgba(255, 107, 0, 0.2);
+            color: var(--text-muted); padding: 2rem; text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="{% url 'index' %}" class="nav-logo"><i class="fas fa-cubes"></i> Stock<span>Optim</span></a>
+            <div class="nav-menu">
+                <a href="{% url 'index' %}" class="nav-btn"><i class="fas fa-home"></i> Home</a>
+                <a href="{% url 'pipeline_status' %}" class="nav-btn"><i class="fas fa-diagram-project"></i> Pipeline</a>
+                <a href="{% url 'monitoring_dashboard' %}" class="nav-btn active"><i class="fas fa-heart-pulse"></i> Monitoring</a>
+                <a href="{% url 'prediction' %}" class="nav-btn"><i class="fas fa-cubes-stacked"></i> Run Optimization</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <div>
+                <h1>Production <span>Monitoring &amp; Drift</span></h1>
+                <p>Pure-Python PSI &amp; Z-score drift tracking on PythonAnywhere paired with on-demand Evidently AI reports on Hugging Face Spaces.</p>
+            </div>
+            <span class="pill {% if 'Significant' in snapshot.overall_drift_status %}pill-err{% elif 'Moderate' in snapshot.overall_drift_status or 'Awaiting' in snapshot.overall_drift_status %}pill-warn{% else %}pill-ok{% endif %}">
+                Status: {{ snapshot.overall_drift_status }}
+            </span>
+        </div>
+
+        <!-- KPIs -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-label">Active Model</div>
+                <div class="kpi-val" style="font-size:1.35rem;">{{ snapshot.baseline.best_model }}</div>
+                <div class="kpi-sub">Version {{ snapshot.baseline.model_version }} (R² {{ snapshot.baseline.metrics.r2_score|default:"--" }})</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Logged Inferences</div>
+                <div class="kpi-val" style="color:var(--accent-cyan);">{{ snapshot.traffic.total_inferences }}</div>
+                <div class="kpi-sub">{{ snapshot.traffic.inferences_24h }} in last 24h</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Avg / P95 Latency</div>
+                <div class="kpi-val" style="color:var(--success);">{{ snapshot.traffic.avg_latency_ms }} ms</div>
+                <div class="kpi-sub">P95: {{ snapshot.traffic.p95_latency_ms }} ms &bull; Err {{ snapshot.traffic.error_rate_pct }}%</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Max Feature PSI</div>
+                <div class="kpi-val">{{ snapshot.max_psi }}</div>
+                <div class="kpi-sub">Threshold: &lt;0.10 Stable, &ge;0.25 Alert</div>
+            </div>
+        </div>
+
+        <!-- Pure-Python PSI & Z-shift Table -->
+        <div class="panel-card">
+            <div class="panel-head">
+                <h2><i class="fas fa-wave-square" style="color:var(--accent-cyan);"></i> Pure-Python Feature Drift (PSI &amp; Z-Score Shift)</h2>
+                <span style="color:var(--text-muted);font-size:0.85rem;">Baseline SHA-256: <code>{{ snapshot.baseline.dataset.sha256|slice:":12"|default:"N/A" }}</code></span>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Feature</th>
+                        <th>Baseline Mean</th>
+                        <th>Live Mean</th>
+                        <th>Samples</th>
+                        <th>PSI</th>
+                        <th>Z-Shift</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in snapshot.drift_rows %}
+                    <tr>
+                        <td><strong>{{ row.feature }}</strong></td>
+                        <td>{{ row.baseline_mean }}</td>
+                        <td>{% if row.live_mean is not None %}{{ row.live_mean }}{% else %}--{% endif %}</td>
+                        <td>{{ row.sample_count }}</td>
+                        <td>{{ row.psi }}</td>
+                        <td>{{ row.z_shift }}</td>
+                        <td>
+                            <span class="pill {% if row.status == 'Significant Drift' %}pill-err{% elif row.status == 'Moderate Drift' or row.status == 'Awaiting Data' %}pill-warn{% else %}pill-ok{% endif %}">
+                                {{ row.status }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Evidently AI Interactive Report -->
+        <div class="panel-card">
+            <div class="panel-head">
+                <h2><i class="fas fa-microscope" style="color:var(--primary-light);"></i> Evidently AI Data Drift Report</h2>
+                <button id="runEvidentlyBtn" class="btn-evidently" onclick="runEvidentlyReport()">
+                    <i class="fas fa-play"></i> Run Evidently AI Report
+                </button>
+            </div>
+            <p id="evidentlyHint" style="color:var(--text-muted);margin-bottom:1rem;font-size:0.9rem;">
+                Runs <code>DataDriftPreset</code> on Hugging Face Space comparing logged live inference rows against <code>background_200.csv</code>.
+            </p>
+            <div id="evidentlySummary" class="evidently-summary"></div>
+            <iframe id="evidentlyFrame" sandbox="allow-scripts allow-same-origin" title="Evidently AI Data Drift Report"></iframe>
+        </div>
+
+        <!-- Recent Inference Telemetry -->
+        <div class="panel-card">
+            <div class="panel-head">
+                <h2><i class="fas fa-list" style="color:var(--primary-light);"></i> Recent Inference Telemetry</h2>
+            </div>
+            {% if snapshot.recent_logs %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>Model Version</th>
+                        <th>Predicted Demand</th>
+                        <th>Stock Status</th>
+                        <th>Latency</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in snapshot.recent_logs %}
+                    <tr>
+                        <td>{{ log.created_at }}</td>
+                        <td><code>{{ log.model_version }}</code></td>
+                        <td><strong>{{ log.predicted_demand }} Tons</strong></td>
+                        <td>{{ log.stock_status }}</td>
+                        <td>{{ log.latency_ms }} ms</td>
+                        <td><span class="pill {% if log.status == 'ok' %}pill-ok{% else %}pill-err{% endif %}">{{ log.status }}</span></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p style="color:var(--text-muted);">No inference logs yet. Run 2+ predictions via <a href="{% url 'prediction' %}" style="color:var(--accent-cyan);">Run Optimization</a> to start drift monitoring.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <footer><p>&copy; 2026 StockOptim MLOps Monitoring Suite.</p></footer>
+
+    {{ hf_api_url|json_script:"hf-api-url" }}
+
+    <script>
+        const HF_API_URL = JSON.parse(document.getElementById('hf-api-url').textContent);
+        const MON_API_URL = "{% url 'monitoring_api' %}";
+
+        async function runEvidentlyReport() {
+            const btn = document.getElementById('runEvidentlyBtn');
+            const summaryBox = document.getElementById('evidentlySummary');
+            const frame = document.getElementById('evidentlyFrame');
+            const hint = document.getElementById('evidentlyHint');
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Running Evidently AI on HF...';
+
+            try {
+                const monRes = await fetch(MON_API_URL);
+                const monData = await monRes.json();
+                const rows = monData.evidently_rows || [];
+
+                if (rows.length < 2) {
+                    summaryBox.style.display = 'block';
+                    summaryBox.innerHTML = '<span style="color:#fbbf24;">At least 2 logged predictions are required to run Evidently AI drift detection. Run 2+ predictions first.</span>';
+                    return;
+                }
+
+                const driftRes = await fetch(`${HF_API_URL}/drift_report`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ rows: rows, include_html: true }),
+                });
+                const data = await driftRes.json();
+                if (!driftRes.ok) throw new Error(data.detail || 'Evidently drift endpoint failed');
+
+                const driftedList = (data.drifted_columns || []).length
+                    ? data.drifted_columns.join(', ')
+                    : 'None';
+
+                summaryBox.style.display = 'block';
+                summaryBox.innerHTML = `
+                    <strong>Evidently Summary:</strong>
+                    Dataset Drift = <strong>${data.dataset_drift ? 'DETECTED' : 'Not Detected'}</strong> &bull;
+                    Drifted Columns = <strong>${data.drifted_count} / ${data.total_columns}</strong> (${Math.round((data.drift_share || 0) * 100)}%) &bull;
+                    Current Rows = <strong>${data.current_rows}</strong> vs Reference = <strong>${data.reference_rows}</strong><br>
+                    <span style="color:var(--text-muted);font-size:0.85rem;">Drifted Features: ${driftedList}</span>
+                `;
+
+                if (data.html_report) {
+                    frame.srcdoc = data.html_report;
+                    frame.style.display = 'block';
+                    hint.textContent = 'Interactive Evidently AI drift report rendered below.';
+                }
+            } catch (err) {
+                summaryBox.style.display = 'block';
+                summaryBox.innerHTML = `<span style="color:#f87171;">Error running Evidently AI report: ${err.message}</span>`;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-play"></i> Run Evidently AI Report';
+            }
+        }
+    </script>
+</body>
+
+</html>

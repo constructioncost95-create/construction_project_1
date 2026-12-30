@@ -45,6 +45,12 @@ HF_API_URL = os.environ.get(
     'https://akhya-construction-cost.hf.space',
 ).rstrip('/')
 
+# GitHub repository for live CI/CD status on /pipeline/
+GITHUB_REPO = os.environ.get(
+    'GITHUB_REPO',
+    'constructioncost95-create/construction_project_1',
+).strip()
+
 INSTALLED_APPS = [
     'django.contrib.admin',
     'django.contrib.auth',

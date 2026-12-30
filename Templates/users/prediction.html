@@ -275,6 +275,8 @@
                 <a href="{% url 'training' %}" class="nav-btn"><i class="fas fa-chart-line"></i> Training Results</a>
                 <a href="{% url 'prediction' %}" class="nav-btn active"><i class="fas fa-cubes-stacked"></i> Run Optimization</a>
                 <a href="{% url 'prediction_history' %}" class="nav-btn"><i class="fas fa-clock-rotate-left"></i> History</a>
+                <a href="{% url 'pipeline_status' %}" class="nav-btn"><i class="fas fa-diagram-project"></i> Pipeline</a>
+                <a href="{% url 'monitoring_dashboard' %}" class="nav-btn"><i class="fas fa-heart-pulse"></i> Monitoring</a>
                 <a href="{% url 'log' %}" class="nav-btn logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
             </div>
         </div>
@@ -544,12 +546,14 @@
             };
 
             try {
+                const t0 = performance.now();
                 const hfRes = await fetch(`${HF_API_URL}/predict`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload),
                 });
                 const data = await hfRes.json();
+                const latencyMs = Math.round((performance.now() - t0) * 10) / 10;
                 if (!hfRes.ok) throw new Error(data.detail || 'HF inference error');
 
                 const sp = data.stock_plan;
@@ -598,11 +602,19 @@
                         supplier_delay_days: payload.supplier_delay,
                         fuel_price: payload.fuel_price,
                         labor_availability: payload.labor_availability,
+                        cement_variability: payload.cement_variability,
+                        aggregates_variability: payload.aggregates_variability,
+                        delivery_time: payload.delivery_time,
+                        average_price: payload.average_price,
+                        early_delivery: payload.early_delivery,
+                        delayed_delivery: payload.delayed_delivery,
                         predicted_demand: sp.predicted_demand,
                         safety_stock_buffer: sp.safety_stock_buffer,
                         recommended_order: sp.recommended_order_qty,
                         stock_status: sp.stock_status,
                         model_used: data.model_used,
+                        model_version: data.model_version || 'v1.0.0',
+                        latency_ms: latencyMs,
                         top_shap_factors: data.xai.shap.top_factors,
                         top_lime_factors: data.xai.lime.top_factors,
                     }),

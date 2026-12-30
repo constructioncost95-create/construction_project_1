@@ -7,7 +7,7 @@ on:
     branches: [ main ]
 
 jobs:
-  test:
+  django-tests:
     runs-on: ubuntu-latest
 
     steps:
@@ -24,7 +24,7 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run Django system checks and migrations
+      - name: Run Django system checks, migrations, and tests
         env:
           DJANGO_SECRET_KEY: "ci-test-secret-key-not-for-production"
           DJANGO_DEBUG: "False"
@@ -34,24 +34,90 @@ jobs:
           python manage.py migrate --noinput
           python manage.py test
 
-  reload_pythonanywhere:
-    needs: test
+  ml-quality-gate:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ML & MLflow dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install mlflow numpy "pandas>=2.2.0,<3.0" scikit-learn lightgbm joblib
+
+      - name: Validate data, train model, log to MLflow, and enforce R2 gate
+        run: |
+          python train.py --version "ci-${GITHUB_SHA::7}" --min-r2 0.90
+
+  deploy-huggingface:
+    needs: [ django-tests, ml-quality-gate ]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
 
     steps:
-      - name: Trigger PythonAnywhere web app reload (optional)
-        env:
-          PA_USERNAME: ${{ secrets.PA_USERNAME }}
-          PA_API_TOKEN: ${{ secrets.PA_API_TOKEN }}
-          PA_DOMAIN: ${{ secrets.PA_DOMAIN }}
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install HF Hub & ML dependencies
         run: |
-          if [ -z "$PA_API_TOKEN" ] || [ -z "$PA_USERNAME" ]; then
-            echo "PA_USERNAME or PA_API_TOKEN secret not set; skipping PythonAnywhere auto-reload."
+          python -m pip install --upgrade pip
+          pip install huggingface_hub python-dotenv mlflow numpy "pandas>=2.2.0,<3.0" scikit-learn lightgbm joblib
+
+      - name: Train model & push Hugging Face Space with release tag
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_REPO_ID: ${{ vars.HF_REPO_ID }}
+        run: |
+          if [ -z "$HF_TOKEN" ]; then
+            echo "HF_TOKEN secret not set; skipping Hugging Face deployment."
             exit 0
           fi
-          DOMAIN="${PA_DOMAIN:-construction1234.pythonanywhere.com}"
+          REPO_ID="${HF_REPO_ID:-Akhya/construction_cost}"
+          python train.py --min-r2 0.90
+          python scripts/push_to_hf.py --repo-id "$REPO_ID"
+
+  deploy-pythonanywhere:
+    needs: [ django-tests, ml-quality-gate ]
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Pull latest code, migrate, and reload PythonAnywhere (optional)
+        env:
+          PA_USERNAME: ${{ secrets.PA_USERNAME }}
+          PA_VAR_USERNAME: ${{ vars.PA_USERNAME }}
+          PA_API_TOKEN: ${{ secrets.PA_API_TOKEN }}
+          PA_DOMAIN: ${{ vars.PA_DOMAIN }}
+          PA_SECRET_DOMAIN: ${{ secrets.PA_DOMAIN }}
+          PA_CONSOLE_ID: ${{ vars.PA_CONSOLE_ID }}
+        run: |
+          USER_NAME="${PA_VAR_USERNAME:-$PA_USERNAME}"
+          DOMAIN_NAME="${PA_DOMAIN:-$PA_SECRET_DOMAIN}"
+          if [ -z "$PA_API_TOKEN" ] || [ -z "$USER_NAME" ]; then
+            echo "PA_USERNAME or PA_API_TOKEN not set; skipping PythonAnywhere deployment."
+            exit 0
+          fi
+          DOMAIN="${DOMAIN_NAME:-construction1234.pythonanywhere.com}"
+          if [ -n "$PA_CONSOLE_ID" ]; then
+            curl -fsS -X POST \
+              -H "Authorization: Token ${PA_API_TOKEN}" \
+              -H "Content-Type: application/json" \
+              -d '{"input": "git pull origin main && python manage.py migrate --noinput && python manage.py collectstatic --noinput\n"}' \
+              "https://www.pythonanywhere.com/api/v0/user/${USER_NAME}/consoles/${PA_CONSOLE_ID}/send_input/"
+            sleep 8
+          fi
           curl -fsS -X POST \
             -H "Authorization: Token ${PA_API_TOKEN}" \
-            "https://www.pythonanywhere.com/api/v0/user/${PA_USERNAME}/webapps/${DOMAIN}/reload/"
+            "https://www.pythonanywhere.com/api/v0/user/${USER_NAME}/webapps/${DOMAIN}/reload/"
           echo "Reloaded ${DOMAIN} successfully."

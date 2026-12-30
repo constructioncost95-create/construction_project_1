@@ -1,0 +1,341 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Live MLOps Pipeline Status - StockOptim AI.">
+    <title>MLOps Pipeline Status | StockOptim</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <style>
+        :root {
+            --primary: #ff6b00;
+            --primary-light: #ff9d5c;
+            --bg-dark: #0a0f1d;
+            --bg-card: rgba(18, 24, 43, 0.85);
+            --border-color: rgba(255, 107, 0, 0.18);
+            --text-main: #f3f4f6;
+            --text-muted: #9ca3af;
+            --accent-cyan: #00f2fe;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-dark);
+            background-image:
+                linear-gradient(var(--border-color) 1px, transparent 1px),
+                linear-gradient(90deg, var(--border-color) 1px, transparent 1px);
+            background-size: 45px 45px;
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .navbar {
+            position: fixed; top: 0; width: 100%; z-index: 999;
+            background: rgba(10, 15, 29, 0.95);
+            backdrop-filter: blur(16px);
+            border-bottom: 1.5px solid rgba(255, 107, 0, 0.2);
+            padding: 1rem 0;
+        }
+        .nav-container {
+            max-width: 1400px; margin: 0 auto; padding: 0 2rem;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .nav-logo {
+            display: flex; align-items: center; gap: 0.6rem;
+            text-decoration: none; font-family: 'Space Grotesk', sans-serif;
+            font-size: 1.5rem; font-weight: 700; color: var(--text-main);
+        }
+        .nav-logo i, .nav-logo span { color: var(--primary); }
+        .nav-menu { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+        .nav-btn {
+            display: flex; align-items: center; gap: 0.45rem;
+            text-decoration: none; color: var(--text-muted); font-weight: 500;
+            font-size: 0.9rem; padding: 0.55rem 1rem; border-radius: 8px;
+            border: 1px solid transparent; transition: all 0.25s ease;
+        }
+        .nav-btn:hover, .nav-btn.active {
+            color: var(--primary-light); border-color: rgba(255, 107, 0, 0.3);
+            background: rgba(255, 107, 0, 0.06);
+        }
+        .container { max-width: 1380px; width: 100%; margin: 0 auto; padding: 7.5rem 2rem 4rem; flex: 1; }
+        .page-header {
+            display: flex; justify-content: space-between; align-items: flex-end;
+            flex-wrap: wrap; gap: 1rem; margin-bottom: 2.2rem;
+        }
+        .badge-top {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            background: rgba(0, 242, 254, 0.08); border: 1px solid rgba(0, 242, 254, 0.25);
+            color: var(--accent-cyan); font-size: 0.78rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.08em;
+            padding: 0.35rem 1rem; border-radius: 999px; margin-bottom: 0.8rem;
+        }
+        .page-header h1 { font-family: 'Space Grotesk', sans-serif; font-size: 2.3rem; }
+        .page-header h1 span { color: var(--primary-light); }
+        .page-header p { color: var(--text-muted); margin-top: 0.35rem; }
+        .btn-refresh {
+            padding: 0.7rem 1.3rem; border-radius: 8px; border: 1px solid rgba(255, 107, 0, 0.4);
+            background: rgba(255, 107, 0, 0.14); color: var(--primary-light);
+            font-family: 'Outfit', sans-serif; font-weight: 700; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 0.5rem;
+        }
+        .stage-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1.4rem; margin-bottom: 2.2rem;
+        }
+        .stage-card {
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 16px; padding: 1.5rem; display: flex; flex-direction: column; gap: 0.75rem;
+        }
+        .stage-head { display: flex; justify-content: space-between; align-items: center; gap: 0.6rem; }
+        .stage-title { font-family: 'Space Grotesk', sans-serif; font-size: 1.08rem; font-weight: 700; }
+        .pill {
+            font-size: 0.75rem; font-weight: 700; padding: 0.25rem 0.65rem;
+            border-radius: 999px; text-transform: uppercase;
+        }
+        .pill-ok { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+        .pill-warn { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+        .pill-err { background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+        .kv-list { list-style: none; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.88rem; }
+        .kv-list li { display: flex; justify-content: space-between; gap: 0.6rem; color: var(--text-muted); }
+        .kv-list strong { color: var(--text-main); font-weight: 600; text-align: right; }
+
+        .panel-card {
+            background: var(--bg-card); border: 1px solid var(--border-color);
+            border-radius: 16px; padding: 1.6rem; margin-bottom: 1.8rem; overflow-x: auto;
+        }
+        .panel-card h2 {
+            font-family: 'Space Grotesk', sans-serif; font-size: 1.3rem;
+            margin-bottom: 1rem; display: flex; align-items: center; gap: 0.6rem;
+        }
+        table { width: 100%; border-collapse: collapse; text-align: left; }
+        th {
+            padding: 0.8rem; font-size: 0.78rem; text-transform: uppercase;
+            color: var(--primary-light); border-bottom: 1px solid var(--border-color);
+        }
+        td { padding: 0.85rem 0.8rem; font-size: 0.9rem; border-bottom: 1px solid rgba(255,255,255,0.06); }
+        a.ext-link { color: var(--accent-cyan); text-decoration: none; font-weight: 600; }
+        footer {
+            background: #060914; border-top: 1.5px solid rgba(255, 107, 0, 0.2);
+            color: var(--text-muted); padding: 2rem; text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="navbar">
+        <div class="nav-container">
+            <a href="{% url 'index' %}" class="nav-logo"><i class="fas fa-cubes"></i> Stock<span>Optim</span></a>
+            <div class="nav-menu">
+                <a href="{% url 'index' %}" class="nav-btn"><i class="fas fa-home"></i> Home</a>
+                <a href="{% url 'pipeline_status' %}" class="nav-btn active"><i class="fas fa-diagram-project"></i> Pipeline</a>
+                <a href="{% url 'monitoring_dashboard' %}" class="nav-btn"><i class="fas fa-heart-pulse"></i> Monitoring</a>
+                <a href="{% url 'userLoginForm' %}" class="nav-btn"><i class="fas fa-sign-in-alt"></i> Engineer Login</a>
+                <a href="{% url 'adminLoginForm' %}" class="nav-btn"><i class="fas fa-shield-alt"></i> Admin</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <div>
+                <div class="badge-top"><i class="fas fa-gears"></i> End-to-End MLOps Architecture</div>
+                <h1>Live <span>MLOps Pipeline</span> Status</h1>
+                <p>Real-time health across Data Validation, MLflow Registry, Hugging Face Inference/XAI, GitHub Actions CI/CD, and Drift Monitoring.</p>
+            </div>
+            <button class="btn-refresh" onclick="refreshAllChecks()">
+                <i class="fas fa-rotate"></i> Refresh Live Status
+            </button>
+        </div>
+
+        <div class="stage-grid">
+            <!-- Stage 1: Dataset & Validation -->
+            <div class="stage-card">
+                <div class="stage-head">
+                    <span class="stage-title">1. Data Validation</span>
+                    {% if metadata.dataset %}
+                    <span class="pill pill-ok">Verified</span>
+                    {% else %}
+                    <span class="pill pill-warn">Pending</span>
+                    {% endif %}
+                </div>
+                <ul class="kv-list">
+                    <li><span>Source</span><strong>{{ metadata.dataset.source_file|default:"N/A" }}</strong></li>
+                    <li><span>Rows / Features</span><strong>{{ metadata.dataset.rows|default:0 }} / {{ metadata.dataset.feature_count|default:18 }}</strong></li>
+                    <li><span>SHA-256</span><strong>{{ metadata.dataset.sha256|slice:":12"|default:"N/A" }}...</strong></li>
+                </ul>
+            </div>
+
+            <!-- Stage 2: Training & Quality Gate -->
+            <div class="stage-card">
+                <div class="stage-head">
+                    <span class="stage-title">2. Training &amp; MLflow</span>
+                    {% if metadata.quality_gate.passed %}
+                    <span class="pill pill-ok">Gate Passed</span>
+                    {% else %}
+                    <span class="pill pill-warn">Unverified</span>
+                    {% endif %}
+                </div>
+                <ul class="kv-list">
+                    <li><span>Version</span><strong>{{ metadata.model_version|default:"v1.0.0" }}</strong></li>
+                    <li><span>Best Model</span><strong>{{ metadata.best_model|default:"LightGBM" }}</strong></li>
+                    <li><span>R² / Threshold</span><strong>{{ metadata.metrics.r2_score|default:"--" }} / &ge; {{ metadata.quality_gate.threshold|default:"0.90" }}</strong></li>
+                    <li><span>MAE / RMSE</span><strong>{{ metadata.metrics.mae|default:"--" }} / {{ metadata.metrics.rmse|default:"--" }}</strong></li>
+                </ul>
+            </div>
+
+            <!-- Stage 3: Hugging Face Inference & XAI -->
+            <div class="stage-card">
+                <div class="stage-head">
+                    <span class="stage-title">3. HF Space Inference</span>
+                    <span class="pill pill-warn" id="hfBadge">Checking...</span>
+                </div>
+                <ul class="kv-list">
+                    <li><span>Endpoint</span><strong><a class="ext-link" href="{{ hf_api_url }}" target="_blank" rel="noopener">HF Space</a></strong></li>
+                    <li><span>Active Model</span><strong id="hfModel">--</strong></li>
+                    <li><span>XAI &amp; Drift</span><strong id="hfEngines">--</strong></li>
+                    <li><span>Probe Latency</span><strong id="hfLatency">--</strong></li>
+                </ul>
+            </div>
+
+            <!-- Stage 4: Production Monitoring -->
+            <div class="stage-card">
+                <div class="stage-head">
+                    <span class="stage-title">4. Drift Monitoring</span>
+                    <span class="pill pill-warn" id="monBadge">Loading...</span>
+                </div>
+                <ul class="kv-list">
+                    <li><span>Logged Inferences</span><strong id="monTotal">--</strong></li>
+                    <li><span>Avg Latency</span><strong id="monLatency">--</strong></li>
+                    <li><span>Max Feature PSI</span><strong id="monPsi">--</strong></li>
+                    <li><span>Dashboard</span><strong><a class="ext-link" href="{% url 'monitoring_dashboard' %}">Open Monitoring</a></strong></li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Stage 5: GitHub Actions CI/CD -->
+        <div class="panel-card">
+            <h2><i class="fab fa-github" style="color:var(--primary-light);"></i> GitHub Actions CI/CD Runs (<code>{{ github_repo }}</code>)</h2>
+            <p style="color:var(--text-muted);margin-bottom:1rem;font-size:0.9rem;">
+                Workflow jobs: <strong>django-tests</strong> &rarr; <strong>ml-quality-gate</strong> &rarr; <strong>deploy-huggingface</strong> &amp; <strong>deploy-pythonanywhere</strong>
+            </p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Workflow</th>
+                        <th>Branch</th>
+                        <th>Commit</th>
+                        <th>Status</th>
+                        <th>Conclusion</th>
+                        <th>Updated</th>
+                        <th>Details</th>
+                    </tr>
+                </thead>
+                <tbody id="ghRunsBody">
+                    <tr><td colspan="7" style="color:var(--text-muted);">Fetching recent GitHub Actions runs...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <footer><p>&copy; 2026 StockOptim MLOps Pipeline Console.</p></footer>
+
+    {{ hf_api_url|json_script:"hf-api-url" }}
+    {{ github_repo|json_script:"github-repo" }}
+
+    <script>
+        const HF_API_URL = JSON.parse(document.getElementById('hf-api-url').textContent);
+        const GITHUB_REPO = JSON.parse(document.getElementById('github-repo').textContent);
+        const MON_API_URL = "{% url 'monitoring_api' %}";
+
+        async function checkHfSpace() {
+            const badge = document.getElementById('hfBadge');
+            const t0 = performance.now();
+            try {
+                const res = await fetch(`${HF_API_URL}/health`);
+                const data = await res.json();
+                const ms = Math.round(performance.now() - t0);
+                if (res.ok && data.status === 'ok') {
+                    badge.className = 'pill pill-ok';
+                    badge.textContent = 'Online';
+                    document.getElementById('hfModel').textContent = `${data.model_name} (${data.model_version || 'v1.0.0'})`;
+                    document.getElementById('hfEngines').textContent = (data.xai_engines || ['SHAP', 'LIME']).join(' + ') + ' + Evidently';
+                    document.getElementById('hfLatency').textContent = `${ms} ms`;
+                } else {
+                    badge.className = 'pill pill-warn';
+                    badge.textContent = 'Degraded';
+                }
+            } catch (err) {
+                badge.className = 'pill pill-err';
+                badge.textContent = 'Unreachable';
+            }
+        }
+
+        async function checkMonitoring() {
+            const badge = document.getElementById('monBadge');
+            try {
+                const res = await fetch(MON_API_URL);
+                const data = await res.json();
+                document.getElementById('monTotal').textContent = data.traffic.total_inferences;
+                document.getElementById('monLatency').textContent = `${data.traffic.avg_latency_ms} ms`;
+                document.getElementById('monPsi').textContent = data.max_psi;
+                const st = data.overall_drift_status || 'Healthy';
+                badge.textContent = st;
+                badge.className = st.includes('Significant') ? 'pill pill-err'
+                    : (st.includes('Moderate') || st.includes('Awaiting')) ? 'pill pill-warn'
+                    : 'pill pill-ok';
+            } catch (err) {
+                badge.className = 'pill pill-err';
+                badge.textContent = 'Error';
+            }
+        }
+
+        async function checkGitHubActions() {
+            const tbody = document.getElementById('ghRunsBody');
+            try {
+                const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/actions/runs?per_page=5`);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                const runs = data.workflow_runs || [];
+                if (!runs.length) {
+                    tbody.innerHTML = '<tr><td colspan="7" style="color:var(--text-muted);">No workflow runs recorded yet.</td></tr>';
+                    return;
+                }
+                tbody.innerHTML = runs.map(run => {
+                    const ok = run.conclusion === 'success';
+                    const cls = ok ? 'pill-ok' : (run.conclusion ? 'pill-err' : 'pill-warn');
+                    return `
+                        <tr>
+                            <td><strong>${run.name}</strong></td>
+                            <td>${run.head_branch}</td>
+                            <td><code>${(run.head_sha || '').slice(0, 7)}</code></td>
+                            <td>${run.status}</td>
+                            <td><span class="pill ${cls}">${run.conclusion || 'in_progress'}</span></td>
+                            <td>${new Date(run.updated_at).toLocaleString()}</td>
+                            <td><a class="ext-link" href="${run.html_url}" target="_blank" rel="noopener">View Run</a></td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (err) {
+                tbody.innerHTML = `<tr><td colspan="7" style="color:var(--text-muted);">GitHub Actions API unavailable (${err.message}).</td></tr>`;
+            }
+        }
+
+        function refreshAllChecks() {
+            checkHfSpace();
+            checkMonitoring();
+            checkGitHubActions();
+        }
+        refreshAllChecks();
+    </script>
+</body>
+
+</html>
